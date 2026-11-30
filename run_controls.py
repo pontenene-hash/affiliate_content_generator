@@ -17,10 +17,13 @@ class AttemptBudget:
             raise ValueError('positive reported token limit required')
         self.limit, self.attempts = limit, 0
         self.token_limit, self.observed_tokens, self.unknown_usage_attempts = token_limit, 0, 0
+        self.blocked_reason = None
     def reserve(self):
         if self.token_limit is not None and (self.unknown_usage_attempts or self.observed_tokens >= self.token_limit):
+            self.blocked_reason = self.exhaustion_reason()
             raise BudgetExhausted('Reported token budget exhausted or usage unknown')
         if self.limit is not None and self.attempts >= self.limit:
+            self.blocked_reason = self.exhaustion_reason()
             raise BudgetExhausted('Generation attempt budget exhausted')
         self.attempts += 1
     def record_usage(self, total_tokens):
@@ -28,9 +31,11 @@ class AttemptBudget:
             return
         if type(total_tokens) is not int or total_tokens < 0:
             self.unknown_usage_attempts += 1
+            self.blocked_reason = 'provider_usage_unknown'
             raise BudgetExhausted('Provider usage unknown; reported token budget cannot be enforced')
         self.observed_tokens += total_tokens
         if self.observed_tokens > self.token_limit:
+            self.blocked_reason = 'reported_token_limit_reached'
             raise BudgetExhausted('Reported token budget exceeded after provider response')
     def exhaustion_reason(self):
         if self.token_limit is not None and self.unknown_usage_attempts:

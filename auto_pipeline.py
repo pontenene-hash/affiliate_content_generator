@@ -655,6 +655,13 @@ def run_batch(limit=5, dry_run=False, preview=False, preview_product="", preview
     batch_events = []
     with exclusive_lock(".ponte-batch.lock"), budget_scope(budget), capture(batch_events):
         result = _run_batch(limit, dry_run, preview, preview_product, preview_reuse_topics)
+    # Creative export keeps partial article files and converts failures to a
+    # status string. A swallowed budget stop on the final item must still be
+    # visible at batch level. Merely consuming the exact limit is not a stop.
+    if budget.blocked_reason and not result.get('stop_reason'):
+        result['stop_reason'] = 'generation_budget_exhausted'
+        result['stop_detail'] = budget.blocked_reason
+        result['batch_status'] = 'stopped'
     result['generation_attempt_budget'] = budget.report()
     result['provider_metrics'] = provider_report(batch_events)
     result['operations_overview'] = batch_overview(result['results'])

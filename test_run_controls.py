@@ -97,3 +97,31 @@ def test_budget_stop_reason_uses_state_not_exception_text(mode, reason):
     assert budget.exhaustion_reason() == reason
     with pytest.raises(BudgetExhausted):
         budget.reserve()
+
+
+@pytest.mark.parametrize('mode', ['exact', 'unknown', 'token', 'attempt'])
+def test_final_export_budget_stop_is_visible_but_exact_limit_success_is_not_stopped(monkeypatch, tmp_path, mode):
+    import auto_pipeline
+    from types import SimpleNamespace
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv('PONTE_GENERATION_ATTEMPT_LIMIT', '1')
+    monkeypatch.setenv('PONTE_REPORTED_TOKEN_LIMIT', '10')
+    def batch(*args):
+        try:
+            measured('creative', lambda: SimpleNamespace(usage_metadata=SimpleNamespace(
+                total_token_count=None if mode == 'unknown' else 11 if mode == 'token' else 10 if mode == 'exact' else 1)))
+            if mode == 'attempt':
+                measured('creative', lambda: (_ for _ in ()).throw(AssertionError('extra call')))
+        except BudgetExhausted:
+            pass  # Same conversion to a status string as creative_for_draft.
+        return {'processed': 1, 'results': [], 'batch_status': 'processed',
+                'unhandled_tasks': 0, 'stop_reason': None}
+    monkeypatch.setattr(auto_pipeline, '_run_batch', batch)
+    result = auto_pipeline.run_batch(1, preview=True)
+    assert result['batch_status'] == ('processed' if mode == 'exact' else 'stopped')
+    assert result['provider_metrics']['attempts'] == 1
+    if mode != 'exact':
+        assert result['stop_reason'] == 'generation_budget_exhausted'
+        assert result['stop_detail'] == {
+            'unknown': 'provider_usage_unknown', 'token': 'reported_token_limit_reached',
+            'attempt': 'generation_attempt_limit_reached'}[mode]
