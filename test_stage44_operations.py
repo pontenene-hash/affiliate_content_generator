@@ -1,6 +1,6 @@
 import pytest
 import requests
-from stage44_operations import status_code, safe_error, wordpress_endpoint, reject_redirect, preview_manifest
+from stage44_operations import status_code, safe_error, wordpress_endpoint, reject_redirect, preview_manifest, article_review_flags
 from stage25_30 import retry_kind
 
 @pytest.mark.parametrize('code,expected', [(401,'stop_batch'),(403,'stop_batch'),(429,'stop_batch'),(503,'retry'),(404,'model_missing'),(400,'stop_request')])
@@ -46,3 +46,21 @@ def test_invalid_creative_schema(value):
 def test_valid_creative_schema():
     from stage44_operations import creative_flags
     assert 'carousel_count' in creative_flags({})
+
+
+def test_preview_quality_summary_does_not_export_article_or_issue_messages():
+    details = {'title': '非公開の商品名', 'quality': {'approved': False, 'issues': [
+        {'code': 'article_too_short', 'message': '非公開の記事本文と秘密'},
+        {'code': 'token=secret', 'message': '別の秘密'},
+    ]}}
+    summary = article_review_flags(details)
+    assert summary == {'automatic_quality_passed': False,
+                       'issue_codes': ['article_too_short', 'invalid_issue_code']}
+    assert '秘密' not in str(summary)
+
+
+@pytest.mark.parametrize('details', [{}, [], {'quality': {'approved': 1}},
+                                     {'quality': {'approved': True, 'issues': 'bad'}}])
+def test_preview_quality_summary_fails_closed(details):
+    assert article_review_flags(details) == {
+        'automatic_quality_passed': False, 'issue_codes': ['invalid_quality_schema']}

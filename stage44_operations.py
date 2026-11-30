@@ -1,6 +1,7 @@
 """Operational diagnostics: no credentials, no publication approval."""
 import hashlib
 import json
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -43,6 +44,24 @@ def creative_flags(bundle):
         return ['invalid_creative_schema']
 
 
+def article_review_flags(details):
+    """Export only stable issue codes, never article text or reviewer messages."""
+    quality = details.get('quality') if isinstance(details, dict) else None
+    if not isinstance(quality, dict) or type(quality.get('approved')) is not bool:
+        return {'automatic_quality_passed': False, 'issue_codes': ['invalid_quality_schema']}
+    issues = quality.get('issues', [])
+    if not isinstance(issues, list):
+        return {'automatic_quality_passed': False, 'issue_codes': ['invalid_quality_schema']}
+    codes = []
+    for issue in issues:
+        code = issue.get('code') if isinstance(issue, dict) else None
+        if not isinstance(code, str) or not re.fullmatch(r'[a-z][a-z0-9_]{0,63}', code):
+            code = 'invalid_issue_code'
+        codes.append(code)
+    return {'automatic_quality_passed': quality['approved'] and not codes,
+            'issue_codes': sorted(set(codes))}
+
+
 def preview_manifest(root, result, limit):
     from stage31_45 import validate_preview, preview_paths
     root = Path(root)
@@ -54,7 +73,9 @@ def preview_manifest(root, result, limit):
         bundle = Path('creative_outputs') / f'post_{post}' / 'all_prompts.json'
         files.append(bundle)
         flags = creative_flags(json.loads((root / bundle).read_text(encoding='utf-8')))
+        details = json.loads((root / dest / 'article.json').read_text(encoding='utf-8'))
         entries.append({'index': i+1, 'creative_flags': flags,
+                        'article_review': article_review_flags(details),
                         'files': [{'path': p.as_posix(), 'sha256': hashlib.sha256((root/p).read_bytes()).hexdigest(), 'bytes': (root/p).stat().st_size} for p in files]})
     return {'schema': 1, 'articles': entries, 'human_review_required': True, 'publication_approved': False}
 
