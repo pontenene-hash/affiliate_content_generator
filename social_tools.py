@@ -509,6 +509,30 @@ def _generate_social_plan_legacy(client, model, article, call_llm, affiliate_url
     return generate_social_plan(client, model, article, call_llm, affiliate_url=affiliate_url)
 
 
+def _video_response_schema(key):
+    fields = (('title', 'description', 'thumbnail_title', 'thumbnail_body')
+              if key == 'youtube' else ('caption', 'cover_title', 'cover_body'))
+    properties = {field: {'type': 'string'} for field in fields}
+    properties['hashtags'] = {'type': 'array', 'items': {'type': 'string'}}
+    properties['scenes'] = {'type': 'array', 'minItems': 5, 'maxItems': 8,
+        'items': {'type': 'object', 'properties': {
+            field: {'type': 'string'} for field in ('scene_type', 'caption', 'narration', 'visual')},
+            'required': ['scene_type', 'caption', 'narration', 'visual']}}
+    return {'type': 'object', 'properties': {key: {'type': 'object',
+            'properties': properties, 'required': list(properties)}}, 'required': [key]}
+
+
+def _video_specs():
+    names = {'reel': 'Instagramリール', 'youtube': 'YouTube', 'tiktok': 'TikTok'}
+    for key, name in names.items():
+        schema = _video_response_schema(key)
+        yield ('動画:' + key, (key,), name + 'だけを作成。ほかの媒体は出力しない。'
+               '45秒、冒頭表紙と最後のCTAを含む5〜8シーン。各シーンの文は短く完結させる。'
+               'narrationは音声ではなく45文字以内の画面テロップ。ハッシュタグは5個。\n'
+               '次のJSON Schemaに従うJSONオブジェクトだけを返す：\n'
+               + json.dumps(schema, ensure_ascii=False), 4500)
+
+
 def generate_social_plan(client, model, article, call_llm, affiliate_url='',
                          promotion_context='アフィリエイト販売'):
     """Generate smaller JSON blocks, then normalize and validate as before."""
@@ -560,26 +584,7 @@ def generate_social_plan(client, model, article, call_llm, affiliate_url='',
             '"slides":[{"title":"","body":"","visual":""}]}}',
             5500,
         ),
-        (
-            '動画',
-            ('reel', 'youtube', 'tiktok'),
-            'Instagramリール、YouTube、TikTokの3種類を作成。'
-            'それぞれ45秒、冒頭表紙と最後のCTAを含む5〜8シーン。'
-            '各シーンにscene_type、caption、narration、visualを入れる。'
-            'リールのハッシュタグは5個。\n'
-            '出力JSON形式：\n'
-            '{"reel":{"caption":"","hashtags":["#タグ"],'
-            '"cover_title":"","cover_body":"",'
-            '"scenes":[{"scene_type":"content","caption":"","narration":"","visual":""}]},'
-            '"youtube":{"title":"","description":"","hashtags":["#タグ"],'
-            '"thumbnail_title":"","thumbnail_body":"",'
-            '"scenes":[{"scene_type":"content","caption":"","narration":"","visual":""}]},'
-            '"tiktok":{"caption":"","hashtags":["#タグ"],'
-            '"cover_title":"","cover_body":"",'
-            '"scenes":[{"scene_type":"content","caption":"","narration":"","visual":""}]}}',
-            8500,
-        ),
-    )
+    ) + tuple(_video_specs())
 
     merged = {}
     for group_name, expected_keys, instructions, token_budget in specs:
@@ -595,6 +600,8 @@ def generate_social_plan(client, model, article, call_llm, affiliate_url='',
                 raw = call_llm(
                     client, model, prompt, token_budget,
                     response_mime_type='application/json', temperature=0.25,
+                    **({'response_json_schema': _video_response_schema(expected_keys[0])}
+                       if group_name.startswith('動画:') else {}),
                 )
                 part = _load_json_response(raw)
                 missing = [key for key in expected_keys if key not in part]

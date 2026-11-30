@@ -210,7 +210,8 @@ class EmptyGeminiOutput(RuntimeError):
 
 def gemini_call_with_fallback(call):
     candidates = gemini_candidates()
-    client = genai.Client(api_key=config('GEMINI_API_KEY'))
+    from provider_client import gemini_client
+    client = gemini_client(config('GEMINI_API_KEY'), client_factory=genai.Client)
     # Discovery is advisory: a temporary listing outage must not block generation.
     try:
         listed = {str(m.name).removeprefix('models/') for m in client.models.list()}
@@ -271,7 +272,8 @@ def llm(prompt, max_tokens=ARTICLE_MAX_TOKENS):
     key = config('GEMINI_API_KEY')
     if not key:
         raise RuntimeError('GEMINI_API_KEY が未設定です')
-    client = genai.Client(api_key=key)
+    from provider_client import gemini_client
+    client = gemini_client(key, client_factory=genai.Client)
     from google.genai import types
     def generate(model):
         from provider_metrics import measured

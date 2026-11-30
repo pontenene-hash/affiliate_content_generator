@@ -41,6 +41,7 @@ def _gemini_call(client, model, prompt, max_tokens, **kwargs):
                     max_output_tokens=max_tokens,
                     temperature=kwargs.get('temperature', 0.35),
                     response_mime_type=kwargs.get('response_mime_type'),
+                    response_json_schema=kwargs.get('response_json_schema'),
                 ),
             ))
             if not response.text:
@@ -173,7 +174,8 @@ def build_bundle(article, title, product, post_id, affiliate_url, api_key, model
         brief = build_brief(article, product, affiliate_url=affiliate_url)
     except ValueError:
         brief = None  # Preserve existing output for articles with few headings.
-    client = genai.Client(api_key=api_key)
+    from provider_client import gemini_client
+    client = gemini_client(api_key, client_factory=genai.Client)
     plan = generate_social_plan(
         client,
         model,
