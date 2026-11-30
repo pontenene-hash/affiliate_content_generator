@@ -3,8 +3,10 @@ name: Affiliate Auto Generator
 
 on:
   schedule:
-    # 日本時間 毎月5日・15日・25日 午前9時
-    - cron: '0 0 5,15,25 * *'
+    # 日本時間 毎月5日・15日・25日 午前8時に作成開始。
+    # 定期実行へ反映されるのは、検証後にデフォルトブランチへ移植した時点。
+    - cron: '0 8 5,15,25 * *'
+      timezone: 'Asia/Tokyo'
 
   workflow_dispatch:
     inputs:
@@ -437,6 +439,11 @@ jobs:
           GH_HISTORY_TOKEN: ${{ github.token }}
           GITHUB_BRANCH: ${{ github.ref_name }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          PONTE_ARTICLE_INTERVAL_SECONDS: '300'
+          PONTE_ARTICLE_INTERVAL_MODE: after_completion
+          PONTE_GENERATION_MIN_INTERVAL_SECONDS: '8'
+          PONTE_GENERATION_ATTEMPT_LIMIT: '80'
+          PONTE_REPORTED_TOKEN_LIMIT: '600000'
         run: |
           python - <<'PY'
           import json
