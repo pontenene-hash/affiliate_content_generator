@@ -532,6 +532,7 @@ jobs:
               render_github_summary,
               render_missing_report_summary,
           )
+          from operation_health import inspect, render_summary
 
           try:
               with open('affiliate_run_report.json', encoding='utf-8') as report_file:
@@ -543,6 +544,10 @@ jobs:
               summary = render_missing_report_summary(
                   os.environ.get('JOB_STATUS')
               )
+          try:
+              summary += render_summary(inspect('affiliate_run_report.json'))
+          except Exception:
+              summary += '\n## 運用確認\n\n検査を完了できませんでした。ログを確認してください。\n'
           summary_path = os.environ.get('GITHUB_STEP_SUMMARY')
           if summary_path:
               with open(summary_path, 'a', encoding='utf-8') as summary_file:
