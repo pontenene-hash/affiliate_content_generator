@@ -72,3 +72,13 @@ def test_saved_report_cli_returns_failure_for_incomplete_outputs(sample, monkeyp
     monkeypatch.setattr(sys, 'argv', ['preview_review.py', '--root', str(root), '--limit', '5'])
     assert main() == (0 if complete else 1)
     assert json.loads(capsys.readouterr().out)['artifact_complete'] is complete
+
+
+@pytest.mark.parametrize('detail', ['secret=DO_NOT_EXPORT', {'secret': 'DO_NOT_EXPORT'}, ['DO_NOT_EXPORT']])
+def test_unknown_stop_detail_is_never_exported(sample, detail):
+    root, result = sample
+    result['stop_detail'] = detail
+    summary = finalize_preview(root, result, 5)
+    assert summary['stop_detail'] is None
+    for name in ('validation_report.json', 'dashboard.html'):
+        assert 'DO_NOT_EXPORT' not in (root/'preview_outputs'/name).read_text()

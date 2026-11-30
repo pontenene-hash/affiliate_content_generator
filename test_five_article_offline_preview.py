@@ -8,7 +8,7 @@ from stage31_45 import validate_preview, validate_preview_identity
 from stage44_operations import preview_manifest, verify_manifest
 
 
-@pytest.mark.parametrize('failure', ['none', 'first', 'middle', 'last', 'creative', 'fatal', 'real_quality', 'medical_quality', 'reuse_topics'])
+@pytest.mark.parametrize('failure', ['none', 'first', 'middle', 'last', 'creative', 'fatal', 'usage_unknown', 'real_quality', 'medical_quality', 'reuse_topics'])
 def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, failure):
     import article_history
     import generation_control
@@ -31,6 +31,8 @@ def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, fail
         'title': '公式商品', 'url': url, 'text': '公式商品の特徴。', 'sources': [], 'guides': []})
     monkeypatch.setattr(auto_pipeline, 'brave_search', lambda *args: [])
     generated = []
+    if failure == 'usage_unknown':
+        monkeypatch.setenv('PONTE_REPORTED_TOKEN_LIMIT', '600000')
     failed_call = {'first': 1, 'middle': 3, 'last': 5, 'fatal': 3}.get(failure)
 
     def forbidden_network(*args, **kwargs):
@@ -42,6 +44,9 @@ def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, fail
 
     def fake_llm(prompt, **kwargs):
         generated.append(prompt)
+        if failure == 'usage_unknown' and len(generated) == 3:
+            from run_controls import active_budget
+            active_budget.get().record_usage(None)
         if len(generated) == failed_call:
             if failure == 'fatal':
                 import requests
@@ -90,6 +95,20 @@ def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, fail
     result = auto_pipeline.run_batch(5, preview=True, preview_reuse_topics=failure == 'reuse_topics')
     from preview_review import finalize_preview
     summary = finalize_preview(tmp_path, result, 5)
+    if failure == 'usage_unknown':
+        from operation_dashboard import render_github_summary, render_html
+        assert len(generated) == 3
+        assert result['stop_reason'] == 'generation_budget_exhausted'
+        assert result['stop_detail'] == 'provider_usage_unknown'
+        assert result['results'][-1]['reason'] == 'provider_usage_unknown'
+        assert result['processed'] == 2 and result['unhandled_tasks'] == 2
+        assert 'API使用量を確認できないため停止' in render_github_summary(result)
+        assert 'API使用量を確認できないため停止' in render_html(result['operations_dashboard'])
+        assert 'API使用量を確認できないため停止' in Path('preview_outputs/dashboard.html').read_text()
+        assert summary['stop_detail'] == 'provider_usage_unknown'
+        assert not summary['artifact_complete']
+        assert not Path('preview_outputs/manifest.json').exists()
+        return
     if failure == 'fatal':
         assert len(generated) == 3
         assert result['stop_reason'] == 'fatal_provider_error'

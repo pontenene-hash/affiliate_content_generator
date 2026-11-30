@@ -4,7 +4,7 @@ from collections import Counter
 from pathlib import Path
 
 from batch_safety import atomic_json, atomic_text
-from operation_dashboard import build_dashboard, render_html
+from operation_dashboard import build_dashboard, render_html, stop_detail_label
 from stage31_45 import preview_limit, validate_preview, validate_preview_identity
 from stage44_operations import preview_manifest, verify_manifest
 
@@ -49,6 +49,7 @@ def finalize_preview(root, result, limit):
         'schema': 1, 'requested': limit, 'attempted': len(rows),
         'artifact_complete': not checks, 'validation_codes': checks,
         'status_counts': dict(statuses),
+        'stop_detail': result.get('stop_detail') if stop_detail_label(result.get('stop_detail')) else None,
         'article_reviews': [{
             'index': entry['index'], 'article_review': entry['article_review'],
             'creative_flags': entry['creative_flags'],
@@ -59,7 +60,7 @@ def finalize_preview(root, result, limit):
     anonymous = [dict(row, title=f'記事{index}') if isinstance(row, dict)
                  else {'title': f'記事{index}', 'status': 'invalid_result'}
                  for index, row in enumerate(rows, 1)]
-    board = build_dashboard({'results': anonymous})
+    board = build_dashboard({'results': anonymous, 'stop_detail': summary['stop_detail']})
     # Status codes are untrusted report fields; don't echo arbitrary text into exports.
     board['status_counts'] = summary['status_counts']
     for row in board['attention']:

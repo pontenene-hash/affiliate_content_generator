@@ -78,3 +78,22 @@ def test_failed_request_with_token_limit_stops_fallback_immediately():
             measured('m', lambda: (_ for _ in ()).throw(TimeoutError()))
     assert b.report()['unknown_usage_attempts'] == 1
     assert events[0]['status'] == 'usage_unknown'
+
+
+@pytest.mark.parametrize('mode,reason', [
+    ('attempt', 'generation_attempt_limit_reached'),
+    ('token', 'reported_token_limit_reached'),
+    ('unknown', 'provider_usage_unknown'),
+])
+def test_budget_stop_reason_uses_state_not_exception_text(mode, reason):
+    budget = AttemptBudget(1, token_limit=10)
+    assert budget.exhaustion_reason() is None
+    budget.reserve()
+    if mode == 'token':
+        budget.record_usage(10)
+    elif mode == 'unknown':
+        with pytest.raises(BudgetExhausted):
+            budget.record_usage(None)
+    assert budget.exhaustion_reason() == reason
+    with pytest.raises(BudgetExhausted):
+        budget.reserve()

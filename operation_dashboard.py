@@ -2,6 +2,16 @@
 from collections import Counter
 from html import escape
 
+STOP_DETAILS = {
+    'provider_usage_unknown': 'API使用量を確認できないため停止',
+    'reported_token_limit_reached': '報告トークン上限に到達',
+    'generation_attempt_limit_reached': '生成試行回数上限に到達',
+}
+
+
+def stop_detail_label(value):
+    return STOP_DETAILS.get(value) if isinstance(value, str) else None
+
 
 def build_dashboard(batch):
     rows = batch.get('results', [])
@@ -26,6 +36,7 @@ def build_dashboard(batch):
                           'issue_count': len(issues) if isinstance(quality, dict) else 1})
     return {'schema': 1, 'batch_status': batch.get('batch_status', 'unknown'),
             'stop_reason': batch.get('stop_reason'),
+            'stop_detail': batch.get('stop_detail'),
             'unhandled_tasks': batch.get('unhandled_tasks'), 'status_counts': dict(sorted(statuses.items())),
             'attention': attention,
             'generation_attempt_budget': batch.get('generation_attempt_budget', {}),
@@ -53,6 +64,7 @@ def render_html(dashboard):
             'h1,h2{color:#245878}</style><h1>PONTE 運用レポート</h1>'
             '<p>公開前に人の確認が必要です。検索順位・アクセス・収益とは接続していません。</p>'
             '<h2>処理結果</h2><table><tr><th>状態</th><th>件数</th></tr>' + counts + '</table>'
+            + '<p>停止詳細: ' + (stop_detail_label(dashboard.get('stop_detail')) or '詳細報告なし') + '</p>'
             f'<p>過去履歴の改善候補: {queue}件 / キーワード重複候補: {conflicts}件'
             '（検索結果の重複は未確認）</p>'
             '<h2>確認が必要な記事</h2><table><tr><th>記事</th><th>状態</th><th>品質指摘数</th></tr>'
@@ -72,7 +84,7 @@ def render_github_summary(batch, job_status=None):
     job_label = status_labels.get(str(job_status), '不明')
     lines = ['## PONTE 記事生成レポート', '', f'GitHub Actions状態: {job_label}',
              f"処理件数: {int(batch.get('processed', 0) or 0)}",
-             '停止理由: ' + {'generation_budget_exhausted': '生成回数上限', 'history_write_failed': '履歴保存失敗', 'fatal_provider_error': '継続不能な外部処理エラー'}.get(batch.get('stop_reason'), '停止報告なし（成功保証ではありません）'),
+             '停止理由: ' + (stop_detail_label(batch.get('stop_detail')) or {'generation_budget_exhausted': '生成予算上限または使用量不明', 'history_write_failed': '履歴保存失敗', 'fatal_provider_error': '継続不能な外部処理エラー'}.get(batch.get('stop_reason'), '停止報告なし（成功保証ではありません）')),
              '未処理件数: ' + (str(int(batch['unhandled_tasks'])) if batch.get('unhandled_tasks') is not None else '不明'), '',
              '| 状態 | 件数 |', '| --- | ---: |']
     for status, count in sorted(counts.items(), key=lambda pair: str(pair[0])):

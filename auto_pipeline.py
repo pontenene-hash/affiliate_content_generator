@@ -12,7 +12,6 @@ from pathlib import Path
 from urllib.parse import urlparse, urljoin
 
 import requests
-from bs4 import BeautifulSoup
 from google import genai
 from stage44_operations import safe_error, status_code, wordpress_endpoint, reject_redirect
 
@@ -157,7 +156,8 @@ def page_text(url, collect_guides=True):
     ):
         raise ValueError('HTMLページではないか、サイズ超過です')
 
-    soup = BeautifulSoup(resp.text, 'html.parser')
+    from html_source import response_html
+    soup = response_html(resp)
 
     title = (
         soup.title.get_text(' ', strip=True)
@@ -698,6 +698,7 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product="", previe
         report = []
         completed = 0
         stop_reason = None
+        stop_detail = None
 
         for item, key, angle, keyword, focus in tasks:
             from run_controls import active_budget
@@ -706,6 +707,7 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product="", previe
                     (budget.token_limit is not None and
                      (budget.unknown_usage_attempts or budget.observed_tokens >= budget.token_limit))):
                 stop_reason = 'generation_budget_exhausted'
+                stop_detail = budget.exhaustion_reason()
                 break
             if completed >= limit:
                 break
@@ -1073,15 +1075,19 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product="", previe
                 completed += 1
 
             except Exception as exc:
+                from run_controls import BudgetExhausted, active_budget
+                current_budget = active_budget.get()
+                budget_reason = (current_budget.exhaustion_reason() if current_budget else None)
                 report.append({
                     'title': item['title'],
                     'status': 'error',
-                    'reason': safe_error(exc)
+                    'reason': (budget_reason or 'generation_budget_exhausted')
+                        if isinstance(exc, BudgetExhausted) else safe_error(exc)
                 })
                 from stage25_30 import retry_kind
-                from run_controls import BudgetExhausted
                 if isinstance(exc, BudgetExhausted) or retry_kind(exc) == 'stop_batch':
                     stop_reason = 'generation_budget_exhausted' if isinstance(exc, BudgetExhausted) else 'fatal_provider_error'
+                    stop_detail = budget_reason if isinstance(exc, BudgetExhausted) else None
                     break
 
             time.sleep(1)
@@ -1101,6 +1107,7 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product="", previe
                 [dict(row, id=row.get('key')) for row in history if isinstance(row, dict)],
                 datetime.now(timezone.utc)),
             'stop_reason': stop_reason,
+            'stop_detail': stop_detail,
             'unhandled_tasks': max(0, len(tasks) - len(report)),
             'batch_status': ('stopped' if stop_reason else 'no_enabled_products' if not items else 'topics_exhausted' if not tasks else 'processed')
         }

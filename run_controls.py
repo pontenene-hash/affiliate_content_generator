@@ -32,6 +32,15 @@ class AttemptBudget:
         self.observed_tokens += total_tokens
         if self.observed_tokens > self.token_limit:
             raise BudgetExhausted('Reported token budget exceeded after provider response')
+    def exhaustion_reason(self):
+        if self.token_limit is not None and self.unknown_usage_attempts:
+            return 'provider_usage_unknown'
+        if self.token_limit is not None and self.observed_tokens >= self.token_limit:
+            return 'reported_token_limit_reached'
+        if self.limit is not None and self.attempts >= self.limit:
+            return 'generation_attempt_limit_reached'
+        return None
+
     def report(self):
         return {'limit': self.limit, 'attempts': self.attempts,
                 'remaining': None if self.limit is None else self.limit-self.attempts,
