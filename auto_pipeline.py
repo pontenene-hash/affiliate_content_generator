@@ -846,6 +846,7 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product="", previe
                 from integrated_quality import review_leads, safe_creative_source
                 leads = review_leads(brave_search, item['title']) if '口コミ' in angle else []
                 prompt += '\n実在口コミの原文と掲載条件は未検証です。口コミ・評判を調査済みと称さず、選び方や確認方法を中心にしてください。'
+                prompt += '\n未検証の口コミが存在する、多い、評価が高いと断定しない。検索語を導入でかぎ括弧付きで再掲せず、口コミ注意文の反復ではなく商品の選択基準と具体的な判断例を優先する。'
                 # Generate SEO article
                 from stage5_ads import insert_ads, ad_issues, mark_sponsored
                 prompt += '\nH1は簡潔な商品名と検索意図で構成し、案件の宣伝用長文をタイトルに含めない。価格帯の推測（数百円、数千円等）も禁止。送料条件は一箇所にまとめ、FAQや結論で繰り返さない。'
