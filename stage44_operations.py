@@ -77,7 +77,7 @@ def preview_manifest(root, result, limit):
         entries.append({'index': i+1, 'creative_flags': flags,
                         'article_review': article_review_flags(details),
                         'files': [{'path': p.as_posix(), 'sha256': hashlib.sha256((root/p).read_bytes()).hexdigest(), 'bytes': (root/p).stat().st_size} for p in files]})
-    return {'schema': 1, 'articles': entries, 'human_review_required': True, 'publication_approved': False}
+    return {'schema': 2, 'articles': entries, 'human_review_required': True, 'publication_approved': False}
 
 
 def verify_manifest(root, manifest):
@@ -86,8 +86,11 @@ def verify_manifest(root, manifest):
     root = Path(root).resolve()
     entries = manifest['articles']
     limit = preview_limit(len(entries))
-    if manifest.get('schema') != 1:
+    schema = manifest.get('schema')
+    if schema not in (1, 2):
         raise ValueError('Unsupported manifest schema')
+    if manifest.get('human_review_required') is not True or manifest.get('publication_approved') is not False:
+        raise ValueError('Preview cannot approve publication')
     for i, entry in enumerate(entries):
         dest, post = preview_paths(limit, i)
         expected = {str(dest / f'article.{ext}') for ext in ('md','html','json')}
@@ -103,4 +106,12 @@ def verify_manifest(root, manifest):
             data = p.read_bytes()
             if len(data) != f['bytes'] or hashlib.sha256(data).hexdigest() != f['sha256']:
                 raise ValueError('Artifact content mismatch')
+        # The hashes also protect the article/creative files used for this summary.
+        # A changed summary must never appear verified against unchanged files.
+        article = json.loads((root / dest / 'article.json').read_text(encoding='utf-8'))
+        bundle = json.loads((root / f'creative_outputs/post_{post}/all_prompts.json').read_text(encoding='utf-8'))
+        if schema == 2 or 'article_review' in entry or 'creative_flags' in entry:
+            if (entry.get('article_review') != article_review_flags(article)
+                    or entry.get('creative_flags') != creative_flags(bundle)):
+                raise ValueError('Review summary does not match artifacts')
     return True

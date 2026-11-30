@@ -3,11 +3,13 @@ import json
 from pathlib import Path
 
 import auto_pipeline
+import pytest
 from stage31_45 import validate_preview, validate_preview_identity
 from stage44_operations import preview_manifest, verify_manifest
 
 
-def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path):
+@pytest.mark.parametrize('failed_call', [None, 3])
+def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, failed_call):
     import article_history
     import generation_control
     import partial_repair
@@ -32,6 +34,8 @@ def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path):
 
     def fake_llm(prompt, **kwargs):
         generated.append(prompt)
+        if len(generated) == failed_call:
+            raise ValueError('simulated article generation failure')
         return ('# 商品の記事\n\n※本記事にはアフィリエイト広告が含まれます。\n\n'
                 '## 特徴\n\n購入前に公式情報を確認してください。\n\n'
                 '## まとめ\n\n用途に合うかご確認ください。')
@@ -63,8 +67,18 @@ def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path):
                         (_ for _ in ()).throw(AssertionError('History written')))
 
     result = auto_pipeline.run_batch(5, preview=True)
-    assert result['processed'] == 5
     assert len(generated) == 5
+    if failed_call is not None:
+        assert result['processed'] == 4
+        assert [row['status'] for row in result['results']] == [
+            'preview_only', 'preview_only', 'error', 'preview_only', 'preview_only']
+        assert not result['operations_dashboard']['publication_approved']
+        with pytest.raises(RuntimeError, match='Preview incomplete'):
+            validate_preview(result, 5)
+        with pytest.raises(RuntimeError, match='Preview incomplete'):
+            preview_manifest(Path('.'), result, 5)
+        return
+    assert result['processed'] == 5
     assert [row['status'] for row in result['results']] == ['preview_only'] * 5
     assert len({row['keyword'] for row in result['results']}) == 5
     assert all(not row['quality']['approved'] for row in result['results'])
