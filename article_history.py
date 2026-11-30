@@ -89,6 +89,15 @@ def load_history():
     response.raise_for_status()
     return validated_articles(json.loads(base64.b64decode(response.json()['content']).decode('utf-8')))
 
+def _already_saved(existing, record):
+    for old in existing:
+        if old['key'] == record['key']:
+            if old.get('wp_id') != record.get('wp_id'):
+                raise ValueError('同じ記事キーに異なるWordPress IDがあります。重複保存の確認が必要です')
+            return True
+    return False
+
+
 def save_article(record):
     validated_articles({'articles': [record]})
     cfg = _config()
@@ -98,7 +107,7 @@ def save_article(record):
         from batch_safety import exclusive_lock, atomic_json
         with exclusive_lock(path.with_suffix('.lock')):
             existing = load_history()
-            if not any(x.get('key') == record['key'] for x in existing):
+            if not _already_saved(existing, record):
                 existing.append(record)
             atomic_json(path, {'articles': existing})
         return
@@ -113,7 +122,7 @@ def save_article(record):
             current = validated_articles(json.loads(base64.b64decode(data['content']).decode('utf-8')))
         else:
             data, current = None, []
-        if any(x.get('key') == record['key'] for x in current):
+        if _already_saved(current, record):
             return
         current.append(record)
         payload = {'message': 'Record generated affiliate article', 'branch': branch,

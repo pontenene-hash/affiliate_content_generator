@@ -1,4 +1,5 @@
 """Opt-in local snapshots and generation checkpoints; never caches approval."""
+from contextlib import closing, contextmanager
 import hashlib
 import json
 import sqlite3
@@ -9,14 +10,22 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
 
+@contextmanager
+def _connection(path):
+    # sqlite's context manager commits/rolls back but does not close the handle.
+    with closing(sqlite3.connect(path)) as db:
+        with db:
+            yield db
+
+
 class ReviewStorage:
     def __init__(self, path):
         self.path = path
-        with sqlite3.connect(path) as db:
+        with _connection(path) as db:
             db.execute('CREATE TABLE IF NOT EXISTS snapshots (key TEXT PRIMARY KEY, payload TEXT NOT NULL, checksum TEXT NOT NULL, saved TEXT NOT NULL)')
 
     def _read(self, key, now, ttl):
-        with sqlite3.connect(self.path) as db:
+        with _connection(self.path) as db:
             row = db.execute('SELECT payload,checksum,saved FROM snapshots WHERE key=?', (key,)).fetchone()
         if not row: return None
         try:
@@ -27,14 +36,14 @@ class ReviewStorage:
 
     def _write(self, key, payload, now):
         if now.utcoffset() is None: raise ValueError('timezone required')
-        with sqlite3.connect(self.path) as db:
+        with _connection(self.path) as db:
             db.execute('INSERT OR REPLACE INTO snapshots VALUES (?,?,?,?)', (key,json.dumps(payload,ensure_ascii=False),digest(payload),now.isoformat()))
 
     def prune(self, now):
         """Remove expired or invalid snapshots; retain unknown namespaces."""
         if now.utcoffset() is None: raise ValueError('timezone required')
         removed = 0
-        with sqlite3.connect(self.path) as db:
+        with _connection(self.path) as db:
             for key, saved in db.execute('SELECT key,saved FROM snapshots').fetchall():
                 ttl = timedelta(hours=24) if key.startswith('generation:v1:') else timedelta(days=30) if key.startswith('source:') else None
                 if ttl is None: continue
