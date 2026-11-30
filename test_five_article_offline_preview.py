@@ -121,6 +121,13 @@ def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, fail
     validate_preview(result, 5)
     validate_preview_identity(result, 5)
     manifest = preview_manifest(Path('.'), result, 5)
+    from source_snapshot import review_snapshot
+    from datetime import datetime, timezone
+    detail = json.loads(Path('preview_outputs/article_01/article.json').read_text())
+    snapshot = detail['seo_metadata']['source_snapshot']
+    retained = review_snapshot(snapshot, Path('preview_outputs/article_01/article.md').read_text(),
+                               snapshot['product'], detail['official_url'], datetime.now(timezone.utc))
+    assert not retained['publication_approved'] and retained['source_refresh_performed'] is False
     assert verify_manifest(Path('.'), manifest)
     assert not manifest['publication_approved']
     assert summary['artifact_complete'] and not summary['publication_approved']
