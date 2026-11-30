@@ -43,7 +43,9 @@ def main():
          patch.object(pipeline, 'record_saved_draft', forbidden), \
          patch.object(article_history, 'save_article', forbidden), \
          patch.object(product_registry, 'write_items', forbidden):
-        result = pipeline.run_batch(limit=limit, preview=True, preview_product=os.environ.get("PREVIEW_PRODUCT", "").strip())
+        result = pipeline.run_batch(limit=limit, preview=True,
+                                    preview_product=os.environ.get("PREVIEW_PRODUCT", "").strip(),
+                                    preview_reuse_topics=os.environ.get('PREVIEW_REUSE_TOPICS', 'false') == 'true')
     (dest / 'run_report.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
     from preview_review import finalize_preview
     review = finalize_preview(Path('.'), result, limit)

@@ -8,7 +8,7 @@ from stage31_45 import validate_preview, validate_preview_identity
 from stage44_operations import preview_manifest, verify_manifest
 
 
-@pytest.mark.parametrize('failure', ['none', 'first', 'middle', 'last', 'creative', 'fatal', 'real_quality', 'medical_quality'])
+@pytest.mark.parametrize('failure', ['none', 'first', 'middle', 'last', 'creative', 'fatal', 'real_quality', 'medical_quality', 'reuse_topics'])
 def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, failure):
     import article_history
     import generation_control
@@ -83,7 +83,11 @@ def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, fail
     monkeypatch.setattr(article_history, 'save_article', lambda *a, **k:
                         (_ for _ in ()).throw(AssertionError('History written')))
 
-    result = auto_pipeline.run_batch(5, preview=True)
+    if failure == 'reuse_topics':
+        history = [{'key': task[1]} for task in article_history.next_topics(items, [], 100)]
+        assert not article_history.next_topics(items, history, 5)
+        monkeypatch.setattr(article_history, 'load_history', lambda: history)
+    result = auto_pipeline.run_batch(5, preview=True, preview_reuse_topics=failure == 'reuse_topics')
     from preview_review import finalize_preview
     summary = finalize_preview(tmp_path, result, 5)
     if failure == 'fatal':
@@ -120,6 +124,9 @@ def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, fail
     assert verify_manifest(Path('.'), manifest)
     assert not manifest['publication_approved']
     assert summary['artifact_complete'] and not summary['publication_approved']
+    if failure == 'reuse_topics':
+        assert result['preview_topics_reused'] is True
+        assert not article_history.next_topics(items, history, 5)
     if failure in ('real_quality', 'medical_quality'):
         assert all('article_too_short' in entry['article_review']['issue_codes']
                    for entry in manifest['articles'])

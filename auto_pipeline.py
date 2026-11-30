@@ -645,14 +645,14 @@ def full_quality(md, page, item, link):
     return quality
 
 
-def run_batch(limit=5, dry_run=False, preview=False, preview_product=""):
+def run_batch(limit=5, dry_run=False, preview=False, preview_product="", preview_reuse_topics=False):
     from run_controls import AttemptBudget, budget_scope, batch_overview
     raw = os.getenv('PONTE_GENERATION_ATTEMPT_LIMIT', '').strip()
     token_raw = os.getenv('PONTE_REPORTED_TOKEN_LIMIT', '').strip()
     budget = AttemptBudget(int(raw) if raw else None, int(token_raw) if token_raw else None)
     from batch_safety import exclusive_lock, review_queue
     with exclusive_lock(".ponte-batch.lock"), budget_scope(budget):
-        result = _run_batch(limit, dry_run, preview, preview_product)
+        result = _run_batch(limit, dry_run, preview, preview_product, preview_reuse_topics)
     result['generation_attempt_budget'] = budget.report()
     result['operations_overview'] = batch_overview(result['results'])
     result['review_queue'] = review_queue(result['results'])
@@ -661,7 +661,9 @@ def run_batch(limit=5, dry_run=False, preview=False, preview_product=""):
     return result
 
 
-def _run_batch(limit=5, dry_run=False, preview=False, preview_product=""):
+def _run_batch(limit=5, dry_run=False, preview=False, preview_product="", preview_reuse_topics=False):
+    if type(preview_reuse_topics) is not bool or (preview_reuse_topics and not preview):
+        raise ValueError('Topic reuse is preview-only')
     if preview_product and not preview:
         raise ValueError("Product selection is preview-only")
     if preview:
@@ -687,7 +689,7 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product=""):
         selected = [i for i in items if preview_product.casefold() in i["title"].casefold()] if preview_product else items
         if preview_product and len(selected) != 1:
             raise ValueError("Preview product must match exactly one registered item")
-        tasks = next_topics(selected, history, limit)
+        tasks = next_topics(selected, [] if preview_reuse_topics else history, limit)
         inventory = topic_inventory(items, history)
         for entry in inventory:
             print(f"案件: {entry['product']} / 未使用テーマ: {len(entry['remaining_topics'])} / {entry['status']}", flush=True)
@@ -1083,6 +1085,7 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product=""):
             'available_verified_items': len(items),
             'results': report,
             'planned': len(tasks),
+            'preview_topics_reused': preview_reuse_topics,
             'topic_inventory': inventory,
             # The snapshot predates this batch's writes; do not present it as live SEO data.
             'editorial_planning': __import__('editorial_planning').planning_report(

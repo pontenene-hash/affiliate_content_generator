@@ -13,6 +13,10 @@ on:
         description: "Run one real API preview after offline tests"
         type: boolean
         default: false
+      preview_reuse_topics:
+        description: "Preview only: reuse existing topics without changing history"
+        type: boolean
+        default: false
       save_checkpoint:
         description: "Save raw preview checkpoint (private repository only)"
         type: boolean
@@ -253,6 +257,7 @@ jobs:
           GITHUB_BRANCH: ${{ github.ref_name }}
           PREVIEW_LIMIT: ${{ inputs.preview_limit }}
           PREVIEW_PRODUCT: ${{ inputs.preview_product }}
+          PREVIEW_REUSE_TOPICS: ${{ inputs.preview_reuse_topics }}
           PIPELINE_DB: /tmp/ponte-preview.sqlite3
           PONTE_REVIEW_STORAGE: ${{ inputs.save_checkpoint && github.event.repository.private && '.ponte-preview-cache/review.sqlite3' || '' }}
           PONTE_STORAGE_SCOPE: validation-preview
