@@ -654,8 +654,10 @@ def run_batch(limit=5, dry_run=False, preview=False, preview_product="", preview
     budget = AttemptBudget(int(raw) if raw else None, int(token_raw) if token_raw else None)
     from batch_safety import exclusive_lock, review_queue
     from provider_metrics import capture, report as provider_report
+    from generation_pacing import Pacer, pacing_scope
+    spacing = float(os.getenv('PONTE_GENERATION_MIN_INTERVAL_SECONDS', '0'))
     batch_events = []
-    with exclusive_lock(".ponte-batch.lock"), budget_scope(budget), capture(batch_events):
+    with exclusive_lock(".ponte-batch.lock"), budget_scope(budget), capture(batch_events), pacing_scope(Pacer(spacing)):
         result = _run_batch(limit, dry_run, preview, preview_product, preview_reuse_topics)
     # Creative export keeps partial article files and converts failures to a
     # status string. A swallowed budget stop on the final item must still be
@@ -666,6 +668,8 @@ def run_batch(limit=5, dry_run=False, preview=False, preview_product="", preview
         result['batch_status'] = 'stopped'
     result['generation_attempt_budget'] = budget.report()
     result['provider_metrics'] = provider_report(batch_events)
+    result['generation_spacing_seconds'] = spacing
+    result['article_interval_seconds'] = int(os.getenv('PONTE_ARTICLE_INTERVAL_SECONDS', '0'))
     result['operations_overview'] = batch_overview(result['results'])
     result['review_queue'] = review_queue(result['results'])
     from operation_dashboard import build_dashboard
@@ -711,8 +715,10 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product="", previe
         completed = 0
         stop_reason = None
         stop_detail = None
+        from generation_pacing import ArticleSchedule
+        schedule = ArticleSchedule(int(os.getenv('PONTE_ARTICLE_INTERVAL_SECONDS', '0')))
 
-        for item, key, angle, keyword, focus in tasks:
+        for task_number, (item, key, angle, keyword, focus) in enumerate(tasks, 1):
             from run_controls import active_budget
             budget = active_budget.get()
             if budget is not None and (budget.report()['remaining'] == 0 or
@@ -723,6 +729,11 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product="", previe
                 break
             if completed >= limit:
                 break
+            if schedule.last_start is not None:
+                remaining = max(0, schedule.interval - (time.monotonic() - schedule.last_start))
+                print(f'記事 {task_number}/{len(tasks)}：次の開始まで約{remaining:.0f}秒待機（API呼出しなし）', flush=True)
+            schedule.wait()
+            print(f'記事 {task_number}/{len(tasks)}：処理開始', flush=True)
 
             from editorial_polish import display_name, polish
             original_name = item['title']
@@ -987,6 +998,7 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product="", previe
                                    'characters': actual_chars, 'creative': creative_status, 'revision_audit': audit,
                                    'keyword': keyword, 'angle': angle})
                     completed += 1
+                    print(f'記事 {task_number}/{len(tasks)}：プレビュー本文保存、SNS={creative_status}', flush=True)
                     continue
 
                 if not quality['approved']:

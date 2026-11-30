@@ -15,6 +15,15 @@ def configure_preview_limits(limit):
         if not raw.isascii() or not raw.isdecimal() or not 1 <= int(raw) <= ceiling:
             raise ValueError('Preview usage limit must be a positive integer within its ceiling')
         os.environ[key] = str(int(raw))
+    import math
+    spacing = float(os.environ.get('PONTE_GENERATION_MIN_INTERVAL_SECONDS', '8'))
+    if not math.isfinite(spacing) or not 8 <= spacing <= 60:
+        raise ValueError('Preview generation spacing must be between 8 and 60 seconds')
+    os.environ['PONTE_GENERATION_MIN_INTERVAL_SECONDS'] = str(spacing)
+    interval = os.environ.get('PONTE_ARTICLE_INTERVAL_SECONDS', '300')
+    if interval not in ('0', '300', '600'):
+        raise ValueError('Article interval must be 0, 300 or 600 seconds')
+    os.environ['PONTE_ARTICLE_INTERVAL_SECONDS'] = interval
 
 
 def main():

@@ -20,8 +20,11 @@ def measured(model, call):
     from run_controls import active_budget
     budget = active_budget.get()
     if budget is not None: budget.reserve()
+    from generation_pacing import active_pacer
+    pacer = active_pacer.get()
+    wait_seconds = pacer.wait() if pacer is not None else 0
     start=time.monotonic(); event={'model':model,'status':'ok','input_tokens':None,'output_tokens':None,'total_tokens':None,
-                                 'failure_kind': None, 'http_status': None}
+                                 'failure_kind': None, 'http_status': None, 'wait_seconds': wait_seconds}
     usage_recorded = False
     try:
         response=call()

@@ -8,7 +8,7 @@ from stage31_45 import validate_preview, validate_preview_identity
 from stage44_operations import preview_manifest, verify_manifest
 
 
-@pytest.mark.parametrize('failure', ['none', 'first', 'middle', 'last', 'creative', 'fatal', 'usage_unknown', 'provider_timeout', 'real_quality', 'medical_quality', 'reuse_topics'])
+@pytest.mark.parametrize('failure', ['none', 'first', 'middle', 'last', 'creative', 'fatal', 'usage_unknown', 'provider_timeout', 'real_quality', 'medical_quality', 'reuse_topics', 'paced'])
 def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, failure):
     import article_history
     import generation_control
@@ -20,6 +20,11 @@ def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, fail
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(time, 'sleep', lambda _: None)
+    clock, starts = [0.0], []
+    if failure == 'paced':
+        monkeypatch.setenv('PONTE_ARTICLE_INTERVAL_SECONDS', '300')
+        monkeypatch.setattr(time, 'monotonic', lambda: clock[0])
+        monkeypatch.setattr(time, 'sleep', lambda seconds: clock.__setitem__(0, clock[0]+seconds))
     monkeypatch.setattr(article_history, '_config', lambda: None)
     items = [{'title': f'商品{i}', 'genre': '暮らし',
               'product_url': f'https://example.com/product/{i}',
@@ -44,6 +49,7 @@ def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, fail
 
     def fake_llm(prompt, **kwargs):
         generated.append(prompt)
+        starts.append(time.monotonic())
         if failure == 'provider_timeout':
             from provider_metrics import measured
             from types import SimpleNamespace
@@ -155,6 +161,9 @@ def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, fail
         assert not Path('preview_outputs/manifest.json').exists()
         return
     assert result['processed'] == 5
+    if failure == 'paced':
+        assert starts == [0, 300, 600, 900, 1200]
+        assert result['article_interval_seconds'] == 300
     assert [row['status'] for row in result['results']] == ['preview_only'] * 5
     assert len({row['keyword'] for row in result['results']}) == 5
     assert all(not row['quality']['approved'] for row in result['results'])
