@@ -13,7 +13,7 @@ def main():
     for key in ('GEMINI_API_KEY', 'BRAVE_API_KEY', 'GH_HISTORY_TOKEN', 'GITHUB_TOKEN'):
         if not os.environ.get(key):
             raise RuntimeError(f'Missing required credential: {key}')
-    from stage31_45 import preview_limit, validate_preview, validate_preview_identity
+    from stage31_45 import preview_limit
     limit = preview_limit(os.environ.get('PREVIEW_LIMIT', '1'))
     import auto_pipeline as pipeline
     import article_history
@@ -32,12 +32,10 @@ def main():
          patch.object(product_registry, 'write_items', forbidden):
         result = pipeline.run_batch(limit=limit, preview=True, preview_product=os.environ.get("PREVIEW_PRODUCT", "").strip())
     (dest / 'run_report.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
-    validate_preview(result, limit)
-    validate_preview_identity(result, limit)
-    from stage44_operations import preview_manifest, verify_manifest
-    manifest = preview_manifest(Path("."), result, limit)
-    verify_manifest(Path("."), manifest)
-    (dest / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    from preview_review import finalize_preview
+    review = finalize_preview(Path('.'), result, limit)
+    if not review['artifact_complete']:
+        raise RuntimeError('Preview validation failed; inspect validation_report.json')
 
 
 if __name__ == '__main__':

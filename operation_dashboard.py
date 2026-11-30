@@ -13,12 +13,17 @@ def build_dashboard(batch):
         if not isinstance(row, dict):
             continue
         status = str(row.get('status', 'unknown'))
-        if status in ('draft', 'preview_only', 'dry_run'):
+        quality = row.get('quality')
+        issues = quality.get('issues', []) if isinstance(quality, dict) else []
+        if not isinstance(issues, list):
+            issues = ['invalid_quality_schema']
+        if status in ('draft', 'dry_run') or (status == 'preview_only'
+                and isinstance(quality, dict) and quality.get('approved') is True and not issues
+                and row.get('creative') == 'saved'):
             continue
         attention.append({'title': str(row.get('title', ''))[:160],
                           'status': status[:80],
-                          'issue_count': len(row.get('quality', {}).get('issues', []))
-                          if isinstance(row.get('quality'), dict) else 0})
+                          'issue_count': len(issues) if isinstance(quality, dict) else 1})
     return {'schema': 1, 'batch_status': batch.get('batch_status', 'unknown'),
             'stop_reason': batch.get('stop_reason'),
             'unhandled_tasks': batch.get('unhandled_tasks'), 'status_counts': dict(sorted(statuses.items())),
@@ -41,6 +46,7 @@ def render_html(dashboard):
     conflicts = len(planning.get('keyword_conflicts', []))
     queue = len(planning.get('improvement_queue', []))
     return ('<!doctype html><html lang="ja"><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
             '<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;">'
             '<title>PONTE 運用レポート</title><style>body{font:16px/1.7 system-ui;max-width:860px;margin:2em auto;padding:0 1em;color:#26313a}'
             'table{border-collapse:collapse;width:100%;margin:1em 0}td,th{border:1px solid #ccd5df;padding:.55em;text-align:left}'
