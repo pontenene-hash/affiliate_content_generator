@@ -280,7 +280,7 @@ def review_article(
             '医療・健康・美容関連は根拠と広告表現の人による確認が必要です',
         )
 
-    if RISK.search(text):
+    if RISK.search(text) or RISK.search(re.sub(r'\s+', '', text)):
         add(
             'high_risk_claim',
             '診断性能・早期発見・効能等の強い表現を確認してください',

@@ -51,6 +51,11 @@ def safe_sentences(value, fallback=FALLBACK):
     source = str(value or '')
     parts = re.split(r'(?<=[。！？!?])|\n', source)
 
+    # A line break must not split a medication/diagnosis claim into two
+    # individually harmless fragments that are then both exported.
+    if '\n' in source and _unsafe(re.sub(r'\s+', '', source)) and not any(_unsafe(p) for p in parts):
+        return fallback
+
     kept = []
 
     for part in parts:

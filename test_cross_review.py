@@ -11,6 +11,21 @@ def test_same():
 def test_neutral():
     assert not cross_review('商品紹介。',{'gbp':{'post':'詳しくは記事へ。'}})['flags']
 
+@pytest.mark.parametrize('claim', ['薬の服用を中止できます。', '陰性なら安心です。',
+                                  '病院に行かなくてよい。'])
+def test_new_medical_claim_in_social_needs_review(claim):
+    result = cross_review('商品の特徴を紹介します。', {'gbp': {'post': claim}})
+    assert result['flags'][0]['kinds'] == ['medical']
+    assert not result['approved']
+    changes = source_changes('商品の特徴を紹介します。', claim)
+    assert 'medical' in changes[0]['kinds']
+
+def test_line_wrapped_new_medical_claim_in_social_needs_review():
+    text = '薬の服用を\n中止できます。'
+    assert 'medical' in cross_review('商品の特徴を紹介します。',
+                                     {'social_plan': {'x_posts': [{'text': text}]}})['flags'][0]['kinds']
+    assert 'medical' in source_changes('商品の特徴を紹介します。', text)[0]['kinds']
+
 def test_channels():
     b={k:'必ず治る。' for k in ['gbp','blog_images','social_plan']}
     assert len(cross_review('',b)['flags'])==3
