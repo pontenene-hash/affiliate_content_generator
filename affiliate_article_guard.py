@@ -131,22 +131,14 @@ def _money_values(text):
 
 def _review_text_requires_verification(text):
     """Detect testimonial claims without blocking neutral review guidance."""
-    if TESTIMONIAL.search(text):
-        return True
-
-    if re.search(
-        r'[「『][^」』]{2,100}[」』].{0,30}(?:口コミ|声|評価)',
-        text,
-    ):
-        return True
-
-    if re.search(
-        r'(?:口コミ|評判|レビュー|体験談)'
-        r'.{0,30}(?:によると|では|によれば)',
-        text,
-        re.I,
-    ):
-        return True
+    # A caution in one sentence must not become an attribution to the next.
+    for sentence in re.split(r'(?<=[。！？])', text):
+        if TESTIMONIAL.search(sentence):
+            return True
+        if re.search(r'[「『][^」』]{2,100}[」』].{0,30}(?:口コミ|声|評価)', sentence):
+            return True
+        if re.search(r'(?:口コミ|評判|レビュー|体験談).{0,30}(?:によると|では(?!なく)|によれば)', sentence, re.I):
+            return True
 
     return False
 

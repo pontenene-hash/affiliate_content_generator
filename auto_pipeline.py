@@ -920,6 +920,10 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product="", previe
                 metadata['source_freshness'] = freshness(datetime.now(timezone.utc).isoformat() if source_records else None, datetime.now(timezone.utc), storage_status)
                 metadata['storage_review'] = {'source_change': storage_status, 'initial_generation_reused': generation_reused, 'individual_calls_reused': resume_calls.reused if storage_path else 0}
                 metadata['claim_audit'] = dynamic_audit['audit']
+                from editorial_evidence import source_checklist
+                metadata['source_checklist'] = source_checklist(md, name or page['title'], source_records,
+                    {__import__('urllib.parse', fromlist=['urlsplit']).urlsplit(page['url']).hostname},
+                    datetime.now(timezone.utc))
                 metadata['dynamic_claim_review'] = {k: v for k, v in dynamic_audit.items() if k != 'audit'}
                 from release_bridge import release_audit, attach_release_audit
                 index_path = os.getenv('PONTE_DRAFT_INDEX', '').strip()

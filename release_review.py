@@ -27,6 +27,8 @@ def review_quotes(article, sources):
     end=-1
     for match in re.finditer(pattern,article):
         if match.start()<end: continue
+        from review_language import procedural_question
+        if procedural_question(match.group(1), article[match.end():]): continue
         quotes.append(match.group(1))
         end=match.end()
         while True:

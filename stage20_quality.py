@@ -23,7 +23,7 @@ def candidate_sources(claim, product, records, hosts, now, age):
 
 def initial_sections(generate, prompt, product, genre, strategy):
     from article_plan import plan
-    if strategy not in ('comparison_first','evidence_first_sections'): return generate(prompt)
+    if strategy not in ('comparison_first','evidence_first_sections','planned_sections'): return generate(prompt)
     rows=plan(product,genre,target=6000)
     split=len(rows)//2
     first=generate(prompt+'\n今回は前半だけ。H1と広告表記を含め、次の章だけを執筆。まとめ・FAQは後半に残す。章別目標：'+json.dumps([(r.purpose,r.target) for r in rows[:split]],ensure_ascii=False),max_tokens=8500)

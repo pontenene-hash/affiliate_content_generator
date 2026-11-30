@@ -19,6 +19,11 @@ def prepare_page(product, genre, page, angle, now=None):
         records.append(Evidence(str(i), product, source['url'], source['text'], fetched))
     result = prepare(product, genre, '', records, {host}, now,
                      comparison='比較' in angle)
+    # General articles also need explicit chapter budgets. Use the existing
+    # call allowance: two halves and at most one revision, not extra retries.
+    if result.strategy == 'single_then_targeted_repair' and result.max_calls >= 3:
+        from dataclasses import replace
+        result = replace(result, strategy='planned_sections')
     return result, records
 
 
