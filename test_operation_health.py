@@ -69,3 +69,16 @@ def test_actions_summary_shows_health_without_leaking_article_content(monkeypatc
     summary = target.read_text()
     assert 'バッチが停止' in summary and '未処理の作業あり' in summary
     assert '秘密の商品名' not in summary
+    health_report = json.loads((tmp_path / 'affiliate_health_report.json').read_text())
+    assert 'batch_stopped' in health_report['findings']
+    assert '秘密の商品名' not in json.dumps(health_report, ensure_ascii=False)
+
+
+def test_pending_review_and_exhausted_inventory_are_visible(tmp_path):
+    p = tmp_path / 'run.json'
+    p.write_text(json.dumps({'results': [{'status': 'quality_review_required'}],
+                             'batch_status': 'processed', 'unhandled_tasks': 0}))
+    r = inspect(p, min_free_bytes=0)
+    assert r['findings'] == ['human_review_pending']
+    p.write_text(json.dumps({'results': [], 'batch_status': 'topics_exhausted', 'unhandled_tasks': 0}))
+    assert 'no_generation_targets' in inspect(p, min_free_bytes=0)['findings']

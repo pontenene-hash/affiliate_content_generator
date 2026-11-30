@@ -34,6 +34,8 @@ def inspect(report_path, *, now=None, stale_hours=48, min_free_bytes=100_000_000
                 findings.append('stale_or_future_report')
             if report.get('batch_status') == 'stopped' or report.get('stop_reason'):
                 findings.append('batch_stopped')
+            if report.get('batch_status') in ('no_enabled_products', 'topics_exhausted'):
+                findings.append('no_generation_targets')
             remaining = report.get('unhandled_tasks')
             if type(remaining) is not int or remaining < 0:
                 findings.append('unknown_unhandled_tasks')
@@ -44,6 +46,8 @@ def inspect(report_path, *, now=None, stale_hours=48, min_free_bytes=100_000_000
                     raise ValueError('Invalid result')
             if any(row['status'] in ('error', 'held_wp_draft', 'manual_link_required') for row in report['results']):
                 findings.append('failed_or_held_draft')
+            if any(row['status'] in ('quality_review_required', 'research_required') for row in report['results']):
+                findings.append('human_review_pending')
         except (ValueError, UnicodeError, OSError):
             findings.append('invalid_run_report')
     return {'status': 'attention' if findings else 'ok', 'findings': findings,
@@ -63,6 +67,8 @@ def render_summary(health):
         'unknown_unhandled_tasks': '未処理件数が不明',
         'unhandled_tasks': '未処理の作業あり',
         'failed_or_held_draft': '失敗または保留の記事あり',
+        'human_review_pending': '公開前に確認が必要な記事あり',
+        'no_generation_targets': '生成対象がありません',
         'invalid_run_report': 'レポートの形式に異常',
     }
     issues = [labels[code] for code in health.get('findings', []) if code in labels]

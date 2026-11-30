@@ -52,6 +52,17 @@ def render_operations(st):
             st.write(dict(Counter(r['状態'] for r in rows)))
             status = st.selectbox('状態で絞り込み', ['すべて'] + sorted({r['状態'] for r in rows}))
             st.dataframe([r for r in rows if status == 'すべて' or r['状態'] == status], hide_index=True)
+        health_files = st.file_uploader('実行ごとの運用確認JSON（任意・複数可）', type=['json'],
+                                        accept_multiple_files=True, key='health_history_files')
+        if health_files:
+            from health_history import summarize
+            checks = []
+            for file in health_files:
+                try:
+                    checks.append(load_json(file.getvalue()))
+                except ValueError:
+                    st.error(f'{file.name}：確認結果を読み込めません')
+            st.json(summarize(checks))
         metric_file = st.file_uploader('分析データJSON（任意）', type=['json'], key='offline_metrics')
         previous_file = st.file_uploader('比較する前期間の分析データ（任意）', type=['json'], key='previous_metrics')
         if metric_file:

@@ -545,7 +545,10 @@ jobs:
                   os.environ.get('JOB_STATUS')
               )
           try:
-              summary += render_summary(inspect('affiliate_run_report.json'))
+              health = inspect('affiliate_run_report.json')
+              summary += render_summary(health)
+              with open('affiliate_health_report.json', 'w', encoding='utf-8') as health_file:
+                  json.dump(health, health_file, ensure_ascii=False, indent=2)
           except Exception:
               summary += '\n## 運用確認\n\n検査を完了できませんでした。ログを確認してください。\n'
           summary_path = os.environ.get('GITHUB_STEP_SUMMARY')
@@ -560,6 +563,15 @@ jobs:
         with:
           name: affiliate-run-report-${{ github.run_number }}
           path: affiliate_run_report.json
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Upload privacy-safe health status
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: affiliate-health-${{ github.run_number }}
+          path: affiliate_health_report.json
           retention-days: 30
           if-no-files-found: ignore
 
