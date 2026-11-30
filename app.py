@@ -1083,6 +1083,8 @@ plan = st.session_state.get("affiliate_social_plan")
 assets = st.session_state.get("affiliate_sales_assets", {})
 from workbench_ui import render_operations, render_revisions
 render_operations(st)
+from source_review_ui import render_source_review
+render_source_review(st)
 if result:
     render_revisions(st, result)
 if result and plan:

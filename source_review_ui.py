@@ -1,0 +1,93 @@
+"""Offline source review panel for exported preview files."""
+import hashlib
+import json
+import re
+from datetime import datetime, timezone
+from improvement_workbench import load_json, MAX_BYTES
+from source_snapshot import review_snapshot
+
+
+def build_source_review(details_raw, article_raw, now=None):
+    details = load_json(details_raw)
+    if not isinstance(details, dict): raise ValueError('記事JSONの形式を確認してください')
+    metadata = details.get('seo_metadata')
+    snapshot = metadata.get('source_snapshot') if isinstance(metadata, dict) else None
+    if not isinstance(snapshot, dict):
+        raise ValueError('この出力には取得資料が保存されていません。資料付きの出力を指定してください')
+    if len(article_raw) > 1_000_000: raise ValueError('本文は1MB以下で指定してください')
+    try:
+        article = article_raw.decode('utf-8')
+    except UnicodeError as exc:
+        raise ValueError('本文はUTF-8のMarkdownを指定してください') from exc
+    if not article.strip(): raise ValueError('照合する本文を入力してください')
+    product, official = snapshot.get('product'), details.get('official_url')
+    if not isinstance(product, str) or not product.strip() or not isinstance(official, str):
+        raise ValueError('商品名と公式URLの形式を確認してください')
+    try:
+        report = review_snapshot(snapshot, article, product, official, now or datetime.now(timezone.utc))
+    except (ValueError, TypeError, KeyError, AttributeError) as exc:
+        raise ValueError('保存資料の形式・商品・ハッシュ・取得元を確認してください') from exc
+    report.update(product=product, official_url=official,
+                  article_sha256=hashlib.sha256(article_raw).hexdigest(),
+                  checked_at=(now or datetime.now(timezone.utc)).isoformat())
+    exported_title = details.get('title')
+    current_title = re.search(r'^#\s+(.+)$', article, re.M)
+    report['article_title_matches_export'] = (None if not isinstance(exported_title, str) else
+        bool(current_title and current_title.group(1).strip() == exported_title.strip()))
+    return report
+
+
+def render_source_result(st, report):
+    st.warning('候補の一致は事実の確認済みを意味しません。取得日・対象範囲・条件を確認してください。')
+    if report.get('article_title_matches_export') is False:
+        st.warning('JSONと本文のタイトルが異なります。別の記事を選んでいないか確認してください。')
+    st.write({'商品': report['product'], '照合日時': report['checked_at'],
+              '確認対象': len(report['tasks']), '保存資料': len(report['sources'])})
+    if report['retained_sources_truncated'] or report['omitted_sources']:
+        st.info('取得資料に省略があります。一致箇所がなくても、公式情報が存在しないとは断定できません。')
+    if not report['sources']: st.info('再照合できる保存資料がありません。')
+    for source in report['sources']:
+        st.write({'資料ID': source['source_id'], '資料の状態': source['status']})
+        st.code(str(source['url']), language=None)
+    labels = {'source_missing': '使用できる保存資料なし', 'no_matching_excerpt': '取得範囲に一致箇所なし',
+              'compare_scope_and_conditions': '候補あり・条件を要確認'}
+    for index, task in enumerate(report['tasks'], 1):
+        with st.expander(f"確認項目 {index}：{labels.get(task['status'], '要確認')}"):
+            st.write('記事の記述')
+            st.code(task['article_excerpt'], language=None)
+            for candidate in task['source_candidates']:
+                st.write({'資料ID': candidate['source_id'], '取得日時': candidate['fetched_at'],
+                          '一部省略': candidate['truncated'], '表記の正規化': candidate['excerpt_normalized']})
+                st.code(candidate['url'], language=None)
+                st.code(candidate['excerpt'], language=None)
+    if not report['tasks']: st.info('この検査の対象語を含む記述はありません。本文全体の確認済みを意味しません。')
+    st.download_button('根拠の再照合結果を保存', json.dumps(report, ensure_ascii=False, indent=2),
+                       file_name='source_recheck.json', mime='application/json', key='source_recheck_download')
+
+
+def render_source_review(st):
+    with st.expander('🔎 保存した公式資料と本文を照合', expanded=False):
+        st.caption('記事JSONとMarkdownを選ぶと、保存資料だけで再照合できます。資料の取得日は更新しません。本文を修正したら再度照合してください。')
+        details = st.file_uploader('資料付きの記事JSON（article.json）', type=['json'], key='source_review_details')
+        article = st.file_uploader('照合する本文（article.md）', type=['md'], key='source_review_article')
+        if details is None or article is None: return
+        details_raw, article_raw = details.getvalue(), article.getvalue()
+        try:
+            if len(details_raw) > MAX_BYTES: raise ValueError('記事JSONは5MB以下で指定してください')
+            if len(article_raw) > 1_000_000: raise ValueError('本文は1MB以下で指定してください')
+            initial = article_raw.decode('utf-8')
+            identity = hashlib.sha256(details_raw + b'\0' + article_raw).hexdigest()
+            edited = st.text_area('照合する本文を修正', value=initial, height=300, key='source_edit_' + identity)
+            edited_raw = edited.encode('utf-8')
+            st.download_button('照合用の修正本文を保存', edited, file_name='reviewed_article.md',
+                               mime='text/markdown', key='source_review_article_download')
+            fingerprint = hashlib.sha256(details_raw + b'\0' + edited_raw).hexdigest()
+            if st.button('保存資料で照合する', key='source_review_run'):
+                st.session_state['source_review_result'] = (fingerprint, build_source_review(details_raw, edited_raw))
+            saved = st.session_state.get('source_review_result')
+            if saved and saved[0] == fingerprint:
+                render_source_result(st, saved[1])
+            else:
+                st.info('現在の本文の照合結果はまだありません。「保存資料で照合する」を押してください。')
+        except (ValueError, UnicodeError):
+            st.error('ファイルの形式・容量、保存資料の有無、商品名と取得元、ハッシュを確認してください。')
