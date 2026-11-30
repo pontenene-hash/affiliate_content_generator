@@ -5,6 +5,18 @@ from pathlib import Path
 from unittest.mock import patch
 
 
+def configure_preview_limits(limit):
+    """Set bounded preview defaults; explicit settings may only lower them."""
+    from stage31_45 import preview_limit
+    limit = preview_limit(limit)
+    for key, ceiling in (('PONTE_GENERATION_ATTEMPT_LIMIT', 16 * limit),
+                         ('PONTE_REPORTED_TOKEN_LIMIT', 120000 * limit)):
+        raw = os.environ.get(key, str(ceiling))
+        if not raw.isascii() or not raw.isdecimal() or not 1 <= int(raw) <= ceiling:
+            raise ValueError('Preview usage limit must be a positive integer within its ceiling')
+        os.environ[key] = str(int(raw))
+
+
 def main():
     if os.environ.get('GITHUB_REF') != 'refs/heads/feature-affiliate-v2-validation':
         raise RuntimeError('Validation branch required')
@@ -15,6 +27,7 @@ def main():
             raise RuntimeError(f'Missing required credential: {key}')
     from stage31_45 import preview_limit
     limit = preview_limit(os.environ.get('PREVIEW_LIMIT', '1'))
+    configure_preview_limits(limit)
     import auto_pipeline as pipeline
     import article_history
     import product_registry
