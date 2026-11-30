@@ -651,9 +651,12 @@ def run_batch(limit=5, dry_run=False, preview=False, preview_product="", preview
     token_raw = os.getenv('PONTE_REPORTED_TOKEN_LIMIT', '').strip()
     budget = AttemptBudget(int(raw) if raw else None, int(token_raw) if token_raw else None)
     from batch_safety import exclusive_lock, review_queue
-    with exclusive_lock(".ponte-batch.lock"), budget_scope(budget):
+    from provider_metrics import capture, report as provider_report
+    batch_events = []
+    with exclusive_lock(".ponte-batch.lock"), budget_scope(budget), capture(batch_events):
         result = _run_batch(limit, dry_run, preview, preview_product, preview_reuse_topics)
     result['generation_attempt_budget'] = budget.report()
+    result['provider_metrics'] = provider_report(batch_events)
     result['operations_overview'] = batch_overview(result['results'])
     result['review_queue'] = review_queue(result['results'])
     from operation_dashboard import build_dashboard
@@ -728,6 +731,7 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product="", previe
                 })
                 continue
 
+            provider_events = []
             try:
                 public_url(link)
 
@@ -836,9 +840,8 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product="", previe
                     report.append({'title': item['title'], 'status': 'research_required', 'reason': '追跡可能な公式取得資料不足'})
                     continue
                 from provider_metrics import capture, report as provider_report
-                provider_events = []
                 def tracked_llm(*args, **kwargs):
-                    with capture(provider_events):
+                    with capture(provider_events, propagate=True):
                         return llm(*args, **kwargs)
                 article_meter = Meter(tracked_llm)
                 article_llm = CallBudget(article_meter, preparation.max_calls)
@@ -1082,7 +1085,8 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product="", previe
                     'title': item['title'],
                     'status': 'error',
                     'reason': (budget_reason or 'generation_budget_exhausted')
-                        if isinstance(exc, BudgetExhausted) else safe_error(exc)
+                        if isinstance(exc, BudgetExhausted) else safe_error(exc),
+                    'provider_metrics': __import__('provider_metrics').report(provider_events)
                 })
                 from stage25_30 import retry_kind
                 if isinstance(exc, BudgetExhausted) or retry_kind(exc) == 'stop_batch':

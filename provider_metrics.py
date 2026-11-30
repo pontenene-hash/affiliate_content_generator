@@ -6,16 +6,22 @@ from collections import Counter
 from operation_review import error_kind
 active = ContextVar('provider_metrics', default=None)
 @contextmanager
-def capture(events):
+def capture(events, *, propagate=False):
+    parent = active.get()
+    start = len(events)
     token=active.set(events)
     try: yield
-    finally: active.reset(token)
+    finally:
+        active.reset(token)
+        if propagate and parent is not None and parent is not events:
+            parent.extend(events[start:])
 
 def measured(model, call):
     from run_controls import active_budget
     budget = active_budget.get()
     if budget is not None: budget.reserve()
-    start=time.monotonic(); event={'model':model,'status':'ok','input_tokens':None,'output_tokens':None,'total_tokens':None}
+    start=time.monotonic(); event={'model':model,'status':'ok','input_tokens':None,'output_tokens':None,'total_tokens':None,
+                                 'failure_kind': None, 'http_status': None}
     usage_recorded = False
     try:
         response=call()
@@ -29,6 +35,13 @@ def measured(model, call):
         return response
     except Exception as exc:
         event['status']=error_kind(exc)
+        if not usage_recorded:
+            from stage44_operations import status_code
+            event['failure_kind'] = error_kind(exc)
+            code = status_code(exc)
+            event['http_status'] = code if type(code) is int and 400 <= code <= 599 else None
+        elif budget is not None:
+            event['status'] = 'usage_unknown' if budget.unknown_usage_attempts else 'budget_exhausted'
         if budget is not None and budget.token_limit is not None and not usage_recorded:
             event['status'] = 'usage_unknown'
             budget.record_usage(None)

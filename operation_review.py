@@ -19,7 +19,10 @@ def error_kind(exc):
         if code in (401,403): return 'authorization'
         if code in (408,500,502,503,504): return 'transient'
         if 400 <= code < 500: return 'request_error'
-    if isinstance(exc,(TimeoutError,ConnectionError)): return 'transient'
+    import requests
+    import httpx
+    if isinstance(exc,(TimeoutError,ConnectionError, requests.Timeout, requests.ConnectionError,
+                       httpx.TimeoutException, httpx.NetworkError)): return 'transient'
     return 'unknown'
 
 class Meter:

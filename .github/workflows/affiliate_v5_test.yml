@@ -13,6 +13,10 @@ on:
         description: "Run one real API preview after offline tests"
         type: boolean
         default: false
+      source_probe:
+        description: "Check one official page only (no AI or search); keep run_live off"
+        type: boolean
+        default: false
       preview_reuse_topics:
         description: "Preview only: reuse existing topics without changing history"
         type: boolean
@@ -42,6 +46,11 @@ jobs:
     timeout-minutes: 15
 
     steps:
+      - name: Reject mixed connection modes
+        if: inputs.source_probe == true && inputs.run_live == true
+        run: |
+          echo "Select either source_probe or run_live, not both."
+          exit 1
       - name: Checkout repository
         uses: actions/checkout@v5
         with:
@@ -225,6 +234,31 @@ jobs:
           echo "No production files were modified."
           echo "WordPress was not accessed."
           echo "Scheduled article generation was not executed."
+
+  source-probe:
+    if: github.ref == 'refs/heads/feature-affiliate-v2-validation' && inputs.source_probe == true && inputs.run_live != true
+    needs: test-v5
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - name: Check registered official page without generation
+        env:
+          PREVIEW_PRODUCT: ${{ inputs.preview_product }}
+        run: python source_probe.py
+      - name: Upload source-only diagnostic
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: affiliate-v2-source-probe
+          path: source_probe_outputs/report.json
+          if-no-files-found: warn
 
   live-preview:
     if: github.ref == 'refs/heads/feature-affiliate-v2-validation' && inputs.run_live == true

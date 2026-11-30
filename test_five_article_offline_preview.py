@@ -8,7 +8,7 @@ from stage31_45 import validate_preview, validate_preview_identity
 from stage44_operations import preview_manifest, verify_manifest
 
 
-@pytest.mark.parametrize('failure', ['none', 'first', 'middle', 'last', 'creative', 'fatal', 'usage_unknown', 'real_quality', 'medical_quality', 'reuse_topics'])
+@pytest.mark.parametrize('failure', ['none', 'first', 'middle', 'last', 'creative', 'fatal', 'usage_unknown', 'provider_timeout', 'real_quality', 'medical_quality', 'reuse_topics'])
 def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, failure):
     import article_history
     import generation_control
@@ -31,7 +31,7 @@ def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, fail
         'title': '公式商品', 'url': url, 'text': '公式商品の特徴。', 'sources': [], 'guides': []})
     monkeypatch.setattr(auto_pipeline, 'brave_search', lambda *args: [])
     generated = []
-    if failure == 'usage_unknown':
+    if failure in ('usage_unknown', 'provider_timeout'):
         monkeypatch.setenv('PONTE_REPORTED_TOKEN_LIMIT', '600000')
     failed_call = {'first': 1, 'middle': 3, 'last': 5, 'fatal': 3}.get(failure)
 
@@ -44,6 +44,16 @@ def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, fail
 
     def fake_llm(prompt, **kwargs):
         generated.append(prompt)
+        if failure == 'provider_timeout':
+            from provider_metrics import measured
+            from types import SimpleNamespace
+            import requests
+            def response():
+                if len(generated) == 3:
+                    raise requests.Timeout('api_key=DO_NOT_EXPORT')
+                return SimpleNamespace(text='# 商品の記事\n\n## 特徴\n\n公式情報をご確認ください。',
+                                       usage_metadata=SimpleNamespace(total_token_count=100))
+            return measured('test-lite', response).text
         if failure == 'usage_unknown' and len(generated) == 3:
             from run_controls import active_budget
             active_budget.get().record_usage(None)
@@ -73,6 +83,10 @@ def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, fail
                         lambda md, _, audit, *args, **kwargs: (md, audit(md), []))
 
     def fake_creative(md, title, product_name, post, link, original_article=None):
+        if failure == 'provider_timeout':
+            from provider_metrics import measured
+            from types import SimpleNamespace
+            measured('test-creative', lambda: SimpleNamespace(usage_metadata=SimpleNamespace(total_token_count=10)))
         if failure == 'creative' and post == 2:
             return 'error: simulated creative failure'
         folder = Path('creative_outputs') / f'post_{post}'
@@ -95,7 +109,7 @@ def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, fail
     result = auto_pipeline.run_batch(5, preview=True, preview_reuse_topics=failure == 'reuse_topics')
     from preview_review import finalize_preview
     summary = finalize_preview(tmp_path, result, 5)
-    if failure == 'usage_unknown':
+    if failure in ('usage_unknown', 'provider_timeout'):
         from operation_dashboard import render_github_summary, render_html
         assert len(generated) == 3
         assert result['stop_reason'] == 'generation_budget_exhausted'
@@ -108,6 +122,13 @@ def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, fail
         assert summary['stop_detail'] == 'provider_usage_unknown'
         assert not summary['artifact_complete']
         assert not Path('preview_outputs/manifest.json').exists()
+        if failure == 'provider_timeout':
+            metrics = result['provider_metrics']
+            assert metrics['attempts'] == 5 and metrics['known_total_tokens'] == 220
+            assert metrics['total_tokens'] is None and metrics['unknown_usage_attempts'] == 1
+            assert metrics['events'][-1]['failure_kind'] == 'transient'
+            assert result['results'][-1]['provider_metrics']['attempts'] == 1
+            assert 'DO_NOT_EXPORT' not in json.dumps(result)
         return
     if failure == 'fatal':
         assert len(generated) == 3
