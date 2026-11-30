@@ -34,3 +34,47 @@ def test_missing_date():
 
 def test_overview():
     assert batch_overview([{'status':'draft'},{'status':'error'},{'status':'draft'}])=={'status_counts':{'draft':2,'error':1},'record_count':3,'publication_verified':False}
+
+
+def test_reported_token_limit_blocks_next_call_and_never_calls_on_unknown_usage():
+    from types import SimpleNamespace
+    b = AttemptBudget(token_limit=10)
+    calls = []
+    with budget_scope(b):
+        measured('m', lambda: (calls.append(1), SimpleNamespace(usage_metadata=SimpleNamespace(total_token_count=10)))[1])
+        with pytest.raises(BudgetExhausted):
+            measured('m', lambda: calls.append(2))
+    assert calls == [1] and b.report()['observed_tokens'] == 10
+    unknown = AttemptBudget(token_limit=10)
+    with budget_scope(unknown):
+        with pytest.raises(BudgetExhausted): measured('m', lambda: SimpleNamespace())
+        with pytest.raises(BudgetExhausted): measured('m', lambda: calls.append(3))
+    assert calls == [1] and unknown.report()['observed_tokens'] is None
+    assert unknown.report()['unknown_usage_attempts'] == 1
+
+
+def test_token_limit_after_response_stops_with_usage_recorded():
+    from types import SimpleNamespace
+    from provider_metrics import capture
+    b = AttemptBudget(token_limit=4); events = []
+    with budget_scope(b), capture(events):
+        with pytest.raises(BudgetExhausted):
+            measured('m', lambda: SimpleNamespace(usage_metadata=SimpleNamespace(total_token_count=5)))
+    assert b.report()['observed_tokens'] == 5
+    assert events[0]['total_tokens'] == 5
+    assert events[0]['status'] != 'ok'
+
+
+@pytest.mark.parametrize('limit', [0, -1, True, 1.5])
+def test_invalid_token_limit(limit):
+    with pytest.raises(ValueError): AttemptBudget(token_limit=limit)
+
+
+def test_failed_request_with_token_limit_stops_fallback_immediately():
+    from provider_metrics import capture
+    b = AttemptBudget(token_limit=10); events = []
+    with budget_scope(b), capture(events):
+        with pytest.raises(BudgetExhausted):
+            measured('m', lambda: (_ for _ in ()).throw(TimeoutError()))
+    assert b.report()['unknown_usage_attempts'] == 1
+    assert events[0]['status'] == 'usage_unknown'

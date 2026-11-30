@@ -648,7 +648,8 @@ def full_quality(md, page, item, link):
 def run_batch(limit=5, dry_run=False, preview=False, preview_product=""):
     from run_controls import AttemptBudget, budget_scope, batch_overview
     raw = os.getenv('PONTE_GENERATION_ATTEMPT_LIMIT', '').strip()
-    budget = AttemptBudget(int(raw) if raw else None)
+    token_raw = os.getenv('PONTE_REPORTED_TOKEN_LIMIT', '').strip()
+    budget = AttemptBudget(int(raw) if raw else None, int(token_raw) if token_raw else None)
     from batch_safety import exclusive_lock, review_queue
     with exclusive_lock(".ponte-batch.lock"), budget_scope(budget):
         result = _run_batch(limit, dry_run, preview, preview_product)
@@ -699,7 +700,9 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product=""):
         for item, key, angle, keyword, focus in tasks:
             from run_controls import active_budget
             budget = active_budget.get()
-            if budget is not None and budget.report()['remaining'] == 0:
+            if budget is not None and (budget.report()['remaining'] == 0 or
+                    (budget.token_limit is not None and
+                     (budget.unknown_usage_attempts or budget.observed_tokens >= budget.token_limit))):
                 stop_reason = 'generation_budget_exhausted'
                 break
             if completed >= limit:

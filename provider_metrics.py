@@ -16,15 +16,23 @@ def measured(model, call):
     budget = active_budget.get()
     if budget is not None: budget.reserve()
     start=time.monotonic(); event={'model':model,'status':'ok','input_tokens':None,'output_tokens':None,'total_tokens':None}
+    usage_recorded = False
     try:
         response=call()
         usage=getattr(response,'usage_metadata',None)
         for key,attr in [('input_tokens','prompt_token_count'),('output_tokens','candidates_token_count'),('total_tokens','total_token_count')]:
             value=getattr(usage,attr,None)
             if type(value) is int and value>=0: event[key]=value
+        if budget is not None:
+            usage_recorded = True
+            budget.record_usage(event['total_tokens'])
         return response
     except Exception as exc:
-        event['status']=error_kind(exc); raise
+        event['status']=error_kind(exc)
+        if budget is not None and budget.token_limit is not None and not usage_recorded:
+            event['status'] = 'usage_unknown'
+            budget.record_usage(None)
+        raise
     finally:
         event['seconds']=time.monotonic()-start
         events=active.get()

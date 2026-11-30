@@ -10,18 +10,35 @@ class BudgetExhausted(RuntimeError):
     pass
 
 class AttemptBudget:
-    def __init__(self, limit=None):
+    def __init__(self, limit=None, token_limit=None):
         if limit is not None and (type(limit) is not int or limit < 1):
             raise ValueError('positive attempt limit required')
+        if token_limit is not None and (type(token_limit) is not int or token_limit < 1):
+            raise ValueError('positive reported token limit required')
         self.limit, self.attempts = limit, 0
+        self.token_limit, self.observed_tokens, self.unknown_usage_attempts = token_limit, 0, 0
     def reserve(self):
+        if self.token_limit is not None and (self.unknown_usage_attempts or self.observed_tokens >= self.token_limit):
+            raise BudgetExhausted('Reported token budget exhausted or usage unknown')
         if self.limit is not None and self.attempts >= self.limit:
             raise BudgetExhausted('Generation attempt budget exhausted')
         self.attempts += 1
+    def record_usage(self, total_tokens):
+        if self.token_limit is None:
+            return
+        if type(total_tokens) is not int or total_tokens < 0:
+            self.unknown_usage_attempts += 1
+            raise BudgetExhausted('Provider usage unknown; reported token budget cannot be enforced')
+        self.observed_tokens += total_tokens
+        if self.observed_tokens > self.token_limit:
+            raise BudgetExhausted('Reported token budget exceeded after provider response')
     def report(self):
         return {'limit': self.limit, 'attempts': self.attempts,
                 'remaining': None if self.limit is None else self.limit-self.attempts,
-                'scope': 'measured generation calls in this batch only'}
+                'reported_token_limit': self.token_limit,
+                'observed_tokens': self.observed_tokens if not self.unknown_usage_attempts else None,
+                'unknown_usage_attempts': self.unknown_usage_attempts,
+                'scope': 'measured generation calls in this batch only; excludes model listing, searches, SDK retries and other processes; actual cost unknown'}
 
 @contextmanager
 def budget_scope(budget):
