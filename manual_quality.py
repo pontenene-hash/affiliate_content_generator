@@ -19,6 +19,8 @@ def review_manual_outputs(result, plan, assets):
         'social': result.get('social_text_override', social_text(plan)),
         'creative': result.get('creative_prompt_override', creative_prompt_text(plan)),
     }
+    from social_post_review import review_posts
+    social_review = review_posts(outputs['social'], affiliate)
     sections = {}
     for name, text in outputs.items():
         if name != 'article' and not text.strip():
@@ -30,11 +32,14 @@ def review_manual_outputs(result, plan, assets):
         if not affiliate:
             ignored |= AFFILIATE_ONLY
         issues = [i for i in review['issues'] if i['code'] not in ignored]
+        if name == 'social':
+            issues.extend(social_review['issues'])
         sections[name] = {'issues': issues, 'content_sha256': hashlib.sha256(text.encode()).hexdigest()}
     from editorial_review import editorial_review
     editorial = editorial_review(outputs['article'], result.get('evidence', []))
     missing_context = not context
     return {
+        'social_posts': {'post_count': social_review['post_count'], 'limits': social_review['limits']},
         'editorial': editorial, 'evidence_records': result.get('evidence', []), 'schema': 1, 'publication_approved': False, 'human_review_required': True,
         'status': 'review_required', 'context_missing': missing_context,
         'sections': sections,
