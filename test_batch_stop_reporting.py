@@ -12,6 +12,11 @@ from operation_dashboard import render_github_summary
 def test_batch_reports_early_stop_without_external_calls(monkeypatch, tmp_path, mode, processed, remaining, reason):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv('PONTE_GENERATION_ATTEMPT_LIMIT', '1')
+    if mode != 'normal':
+        import time
+        monkeypatch.setenv('PONTE_ARTICLE_INTERVAL_SECONDS', '300')
+        monkeypatch.setattr(time, 'sleep', lambda _: (_ for _ in ()).throw(
+            AssertionError('Stopped batch must not wait or continue')))
     monkeypatch.setattr(h, 'load_history', lambda: [])
     monkeypatch.setattr(p, 'load_verified_items', lambda: [
         {'title': f'商品{i}', 'genre': '暮らし', 'product_url': f'https://example.com/{i}',

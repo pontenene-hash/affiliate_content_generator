@@ -24,6 +24,10 @@ def configure_preview_limits(limit):
     if interval not in ('0', '300', '600'):
         raise ValueError('Article interval must be 0, 300 or 600 seconds')
     os.environ['PONTE_ARTICLE_INTERVAL_SECONDS'] = interval
+    mode = os.environ.get('PONTE_ARTICLE_INTERVAL_MODE', 'after_completion')
+    if mode not in ('after_completion', 'start_to_start'):
+        raise ValueError('Unknown article interval mode')
+    os.environ['PONTE_ARTICLE_INTERVAL_MODE'] = mode
 
 
 def main():

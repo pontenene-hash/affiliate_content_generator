@@ -10,7 +10,7 @@ on:
         options: ["1", "2", "3", "4", "5"]
         default: "1"
       article_interval_seconds:
-        description: "Start interval: 300=5 minutes, 600=10 minutes, 0=continuous"
+        description: "Wait AFTER each article finishes: 300=5 minutes, 600=10 minutes, 0=none"
         type: choice
         options: ["300", "600", "0"]
         default: "300"
@@ -296,6 +296,7 @@ jobs:
           GITHUB_BRANCH: ${{ github.ref_name }}
           PREVIEW_LIMIT: ${{ inputs.preview_limit }}
           PONTE_ARTICLE_INTERVAL_SECONDS: ${{ inputs.article_interval_seconds }}
+          PONTE_ARTICLE_INTERVAL_MODE: after_completion
           PREVIEW_PRODUCT: ${{ inputs.preview_product }}
           PREVIEW_REUSE_TOPICS: ${{ inputs.preview_reuse_topics }}
           PIPELINE_DB: /tmp/ponte-preview.sqlite3

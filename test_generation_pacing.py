@@ -65,7 +65,7 @@ def test_five_articles_start_on_requested_interval_without_real_wait(interval):
     def sleep(seconds):
         waits.append(seconds)
         now[0] += seconds
-    schedule = ArticleSchedule(interval, clock=lambda: now[0], sleeper=sleep)
+    schedule = ArticleSchedule(interval, mode='start_to_start', clock=lambda: now[0], sleeper=sleep)
     for _ in range(5):
         schedule.wait()
         starts.append(now[0])
@@ -77,7 +77,7 @@ def test_five_articles_start_on_requested_interval_without_real_wait(interval):
 def test_slow_article_does_not_add_unnecessary_delay():
     from generation_pacing import ArticleSchedule
     now = [0]
-    schedule = ArticleSchedule(300, clock=lambda: now[0], sleeper=lambda _: (_ for _ in ()).throw(AssertionError('unneeded wait')))
+    schedule = ArticleSchedule(300, mode='start_to_start', clock=lambda: now[0], sleeper=lambda _: (_ for _ in ()).throw(AssertionError('unneeded wait')))
     schedule.wait()
     now[0] = 350
     assert schedule.wait() == 0
@@ -89,3 +89,35 @@ def test_preview_default_five_minute_interval(monkeypatch):
     monkeypatch.delenv('PONTE_ARTICLE_INTERVAL_SECONDS', raising=False)
     configure_preview_limits(5)
     assert os.environ['PONTE_ARTICLE_INTERVAL_SECONDS'] == '300'
+    assert os.environ['PONTE_ARTICLE_INTERVAL_MODE'] == 'after_completion'
+
+
+@pytest.mark.parametrize('duration,interval', [(55, 300), (650, 300), (55, 600)])
+def test_cooldown_starts_after_completion_even_when_repairs_take_longer(duration, interval):
+    from generation_pacing import ArticleSchedule
+    now, waits, starts = [0.0], [], []
+    def sleep(seconds):
+        waits.append(seconds)
+        now[0] += seconds
+    schedule = ArticleSchedule(interval, clock=lambda: now[0], sleeper=sleep)
+    for _ in range(5):
+        schedule.wait()
+        starts.append(now[0])
+        now[0] += duration
+        schedule.finish()
+    assert starts == [(duration+interval)*i for i in range(5)]
+    assert waits == [interval] * 4  # No wait before the first or after the last.
+
+
+def test_completion_is_required_before_starting_next_article():
+    from generation_pacing import ArticleSchedule
+    schedule = ArticleSchedule(300, clock=lambda: 0, sleeper=lambda _: None)
+    schedule.wait()
+    with pytest.raises(RuntimeError, match='has not finished'):
+        schedule.wait()
+
+
+def test_invalid_article_mode_is_rejected():
+    from generation_pacing import ArticleSchedule
+    with pytest.raises(ValueError):
+        ArticleSchedule(300, mode='unknown')

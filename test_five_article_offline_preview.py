@@ -50,6 +50,8 @@ def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, fail
     def fake_llm(prompt, **kwargs):
         generated.append(prompt)
         starts.append(time.monotonic())
+        if failure == 'paced':
+            clock[0] += 12  # Generation time.
         if failure == 'provider_timeout':
             from provider_metrics import measured
             from types import SimpleNamespace
@@ -83,12 +85,17 @@ def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, fail
             'approved': False, 'issues': [{'code': 'human_review_required'}]})
     monkeypatch.setattr(partial_repair, 'repair_duplicates',
                         lambda md, quality, *args: (md, quality, 'none'))
-    monkeypatch.setattr(stage5_repair, 'revise_checked_article',
-                        lambda md, quality, *args: (md, quality, 'none'))
+    def fake_repair(md, quality, *args):
+        if failure == 'paced':
+            clock[0] += 31  # Inspection and targeted revision time.
+        return md, quality, 'none'
+    monkeypatch.setattr(stage5_repair, 'revise_checked_article', fake_repair)
     monkeypatch.setattr(section_engine, 'complete_sections',
                         lambda md, _, audit, *args, **kwargs: (md, audit(md), []))
 
     def fake_creative(md, title, product_name, post, link, original_article=None):
+        if failure == 'paced':
+            clock[0] += 7  # SNS generation and saving time.
         if failure == 'provider_timeout':
             from provider_metrics import measured
             from types import SimpleNamespace
@@ -162,8 +169,9 @@ def test_five_generated_preview_exports_are_isolated(monkeypatch, tmp_path, fail
         return
     assert result['processed'] == 5
     if failure == 'paced':
-        assert starts == [0, 300, 600, 900, 1200]
+        assert starts == [0, 350, 700, 1050, 1400]
         assert result['article_interval_seconds'] == 300
+        assert result['article_interval_mode'] == 'after_completion'
     assert [row['status'] for row in result['results']] == ['preview_only'] * 5
     assert len({row['keyword'] for row in result['results']}) == 5
     assert all(not row['quality']['approved'] for row in result['results'])

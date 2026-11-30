@@ -670,6 +670,7 @@ def run_batch(limit=5, dry_run=False, preview=False, preview_product="", preview
     result['provider_metrics'] = provider_report(batch_events)
     result['generation_spacing_seconds'] = spacing
     result['article_interval_seconds'] = int(os.getenv('PONTE_ARTICLE_INTERVAL_SECONDS', '0'))
+    result['article_interval_mode'] = os.getenv('PONTE_ARTICLE_INTERVAL_MODE', 'after_completion')
     result['operations_overview'] = batch_overview(result['results'])
     result['review_queue'] = review_queue(result['results'])
     from operation_dashboard import build_dashboard
@@ -716,7 +717,8 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product="", previe
         stop_reason = None
         stop_detail = None
         from generation_pacing import ArticleSchedule
-        schedule = ArticleSchedule(int(os.getenv('PONTE_ARTICLE_INTERVAL_SECONDS', '0')))
+        schedule = ArticleSchedule(int(os.getenv('PONTE_ARTICLE_INTERVAL_SECONDS', '0')),
+                                   mode=os.getenv('PONTE_ARTICLE_INTERVAL_MODE', 'after_completion'))
 
         for task_number, (item, key, angle, keyword, focus) in enumerate(tasks, 1):
             from run_controls import active_budget
@@ -730,7 +732,7 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product="", previe
             if completed >= limit:
                 break
             if schedule.last_start is not None:
-                remaining = max(0, schedule.interval - (time.monotonic() - schedule.last_start))
+                remaining = schedule.remaining()
                 print(f'記事 {task_number}/{len(tasks)}：次の開始まで約{remaining:.0f}秒待機（API呼出しなし）', flush=True)
             schedule.wait()
             print(f'記事 {task_number}/{len(tasks)}：処理開始', flush=True)
@@ -749,6 +751,7 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product="", previe
                     'status': 'manual_link_required',
                     'reason': '正規アフィリエイトURL未登録'
                 })
+                schedule.finish()
                 continue
 
             provider_events = []
@@ -1114,6 +1117,11 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product="", previe
                     stop_reason = 'generation_budget_exhausted' if isinstance(exc, BudgetExhausted) else 'fatal_provider_error'
                     stop_detail = budget_reason if isinstance(exc, BudgetExhausted) else None
                     break
+
+            finally:
+                # Includes checks, targeted repairs, file writes and creative
+                # export; continue/break paths must also retain the end time.
+                schedule.finish()
 
             time.sleep(1)
 

@@ -25,11 +25,34 @@ class Pacer:
 
 
 class ArticleSchedule(Pacer):
-    def __init__(self, interval, **kwargs):
+    def __init__(self, interval, *, mode='after_completion', **kwargs):
         if type(interval) is not int or interval not in (0, 300, 600):
             raise ValueError('Article interval must be 0, 300 or 600 seconds')
+        if mode not in ('after_completion', 'start_to_start'):
+            raise ValueError('Unknown article interval mode')
         super().__init__(0, **kwargs)
         self.interval = interval
+        self.mode = mode
+        self.last_finished = None
+
+    def remaining(self):
+        anchor = self.last_finished if self.mode == 'after_completion' else self.last_start
+        return max(0, self.interval - (self.clock() - anchor)) if anchor is not None else 0
+
+    def wait(self):
+        if self.mode == 'after_completion' and self.last_start is not None and self.last_finished is None:
+            raise RuntimeError('Previous article has not finished')
+        delay = self.remaining()
+        if delay:
+            self.sleep(delay)
+        self.last_start = self.clock()
+        self.last_finished = None
+        return delay
+
+    def finish(self):
+        if self.last_start is None:
+            raise RuntimeError('No article has started')
+        self.last_finished = self.clock()
 
 
 @contextmanager
