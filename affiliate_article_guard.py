@@ -6,7 +6,8 @@ network requests. High-risk medical/health claims require human review.
 """
 
 import re
-from medical_expression_rules import MEDICAL_RISK_PATTERN
+from medical_expression_rules import MEDICAL_RISK_PATTERN, risk_matches
+from text_review import prose_findings
 from urllib.parse import urlparse
 
 DISCLOSURE = re.compile(
@@ -186,6 +187,8 @@ def review_article(
             })
 
     text = markdown.strip()
+    for finding in prose_findings(text):
+        add(finding['code'], finding['message'])
 
     # Basic article structure
     if len(text) < 500:
@@ -266,13 +269,13 @@ def review_article(
         text,
     ])
 
-    if MEDICAL.search(medical_context):
+    if risk_matches(MEDICAL, medical_context):
         add(
             'medical_human_review',
             '医療・健康・美容関連は根拠と広告表現の人による確認が必要です',
         )
 
-    if RISK.search(text) or RISK.search(re.sub(r'\s+', '', text)):
+    if risk_matches(RISK, text):
         add(
             'high_risk_claim',
             '診断性能・早期発見・効能等の強い表現を確認してください',

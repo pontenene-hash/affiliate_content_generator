@@ -3,6 +3,18 @@
 Matched cautions/negations may also need review. Do not replace a flagged
 claim with a softer efficacy claim or treat a disclaimer as evidence.
 """
+import re
+from text_review import review_text
+
+
+def risk_matches(pattern, value):
+    """Check both original text and a normalized view without changing either."""
+    original = str(value or '')
+    visible = review_text(original)
+    return bool(pattern.search(original) or pattern.search(visible)
+                or pattern.search(re.sub(r'\s+', '', visible)))
+
+
 MEDICAL_RISK_PATTERN = (
     r'治る|治った|治ります|治すことができ|'
     r'(?:薬|服薬|投薬|受診|通院).{0,12}(?:やめられ|やめて|止められ|中止でき|必要ない|必要ありません|不要)|'

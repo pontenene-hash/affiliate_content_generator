@@ -3,6 +3,7 @@ import re
 from datetime import date
 from urllib.parse import urlsplit
 from growth_advice import norm
+from text_review import prose_findings
 
 
 def verification_labels(article):
@@ -48,7 +49,7 @@ def editorial_review(article, evidence=(), today=None):
             duplicates.append(heading)
         seen.add(key)
     faq = [h for h in headings if re.search(r'FAQ|よくある質問', h, re.I)]
-    findings = []
+    findings = prose_findings(article)
     labels = verification_labels(article)
     if labels:
         findings.append({'code': 'unverified_review_status', 'detail': labels,

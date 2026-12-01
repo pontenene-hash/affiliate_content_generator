@@ -6,7 +6,8 @@ This module never writes articles, WordPress data, or scheduler settings.
 
 import copy
 import re
-from medical_expression_rules import MEDICAL_RISK_PATTERN
+from medical_expression_rules import MEDICAL_RISK_PATTERN, risk_matches
+from text_review import prose_findings
 
 RISK = re.compile(
     MEDICAL_RISK_PATTERN + r'|' +
@@ -43,7 +44,7 @@ HOLD_NOTICE = '【要確認・生成保留】'
 
 def _unsafe(value):
     text = str(value or '')
-    return bool(RISK.search(text) or HOLD.search(text))
+    return bool(risk_matches(RISK, text) or risk_matches(HOLD, text) or prose_findings(text))
 
 
 def safe_sentences(value, fallback=FALLBACK):
@@ -51,9 +52,9 @@ def safe_sentences(value, fallback=FALLBACK):
     source = str(value or '')
     parts = re.split(r'(?<=[。！？!?])|\n', source)
 
-    # A line break must not split a medication/diagnosis claim into two
-    # individually harmless fragments that are then both exported.
-    if '\n' in source and _unsafe(re.sub(r'\s+', '', source)) and not any(_unsafe(p) for p in parts):
+    # A newline or punctuation inside markup must not split a risky claim
+    # into fragments that appear harmless when checked separately.
+    if _unsafe(source) and not any(_unsafe(p) for p in parts):
         return fallback
 
     kept = []
@@ -72,7 +73,9 @@ def safe_sentences(value, fallback=FALLBACK):
         if part:
             kept.append(part)
 
-    return '\n'.join(kept) or fallback
+    result = '\n'.join(kept)
+    # Recheck the assembled copy as well as its fragments.
+    return result if result and not _unsafe(result) else fallback
 
 
 def short_copy(value, maximum, fallback):
@@ -253,7 +256,7 @@ def _update_item(item, source, fields):
     if (
         HOLD.search(original_prompt)
         and item.get('review_required') is True
-        and not RISK.search(original_prompt)
+        and not risk_matches(RISK, original_prompt)
     ):
         return
 
@@ -332,7 +335,7 @@ def _sync_carousel_prompt(item, source, slide):
     prompt = str(item.get('prompt', ''))
 
     if item.get('review_required'):
-        if RISK.search(prompt):
+        if risk_matches(RISK, prompt):
             item['prompt'] = _replacement_prompt(item)
         return
 
@@ -355,7 +358,7 @@ def _sync_video_prompt(item, before, after):
     if item.get('review_required'):
         prompt = str(item.get('prompt', ''))
 
-        if RISK.search(prompt):
+        if risk_matches(RISK, prompt):
             item['prompt'] = _replacement_prompt(item)
             prompt = item['prompt']
 
@@ -591,7 +594,7 @@ def review_bundle(bundle):
 
             prompt = str(item.get('prompt', ''))
 
-            if RISK.search(prompt):
+            if risk_matches(RISK, prompt):
                 raise ValueError(
                     'Unsafe creative prompt remains: ' + key
                 )
@@ -706,7 +709,7 @@ def validate_bundle(bundle):
                     'Empty creative prompt: ' + key
                 )
 
-            if RISK.search(prompt):
+            if risk_matches(RISK, prompt):
                 raise ValueError(
                     'Unsafe creative prompt: ' + key
                 )

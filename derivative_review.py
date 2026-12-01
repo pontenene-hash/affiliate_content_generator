@@ -5,7 +5,8 @@ import re
 from urllib.parse import urlsplit
 
 from cross_review import cross_review, strings
-from medical_expression_rules import MEDICAL_RISK_PATTERN
+from medical_expression_rules import MEDICAL_RISK_PATTERN, risk_matches
+from text_review import prose_findings
 from stage31_45 import audit_export
 from stage23_creative import audit_bundle
 
@@ -108,9 +109,11 @@ def review_derivatives(article, bundle, product, affiliate_url, *, official_url=
                 add('unregistered_destination', path, url)
     displayed = _display_content(content)
     for path, text in strings(displayed):
-        if RISK.search(re.sub(r'\s+', '', text)):
+        if risk_matches(RISK, text):
             # Identical wording in the article is not proof of a medical claim.
             add('derivative_medical_expression_review', path, text)
+        if prose_findings(text):
+            add('derivative_unexpected_script', path, text)
         if VERIFIED.search(text):
             add('derivative_unverified_status', path, text)
         if affiliate_url in text and re.search(
@@ -125,6 +128,10 @@ def review_derivatives(article, bundle, product, affiliate_url, *, official_url=
     for path, prompt in _instructions(content):
         if not isinstance(prompt, str):
             raise ValueError('制作指示は文字列で指定してください')
+        if risk_matches(RISK, prompt):
+            add('creative_instruction_medical_expression_review', path, prompt)
+        if prose_findings(prompt):
+            add('creative_instruction_language_review', path, prompt)
         findings = cross_review(article, {'prompt': prompt})['flags']
         for flag in findings:
             key = flag['claim']

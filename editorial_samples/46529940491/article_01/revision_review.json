@@ -1,11 +1,11 @@
 {
   "original_article_sha256": "31ae4640a51c234feda6ac67c7b4a1c389a387319497cbe68b0645df5bd19ae3",
-  "article_sha256": "31ae4640a51c234feda6ac67c7b4a1c389a387319497cbe68b0645df5bd19ae3",
+  "article_sha256": "172ea572fcc8f332b0b54b3c47bb57126573448558442360d55fcf53178525eb",
   "source_snapshot_sha256": "2cdb502bf1c64b9bba977bf78fbeefadf259415d3583ba55e447ff4f7da50c89",
-  "checked_at": "2026-12-01T00:22:30.699453+00:00",
+  "checked_at": "2026-12-01T08:13:18.529286+00:00",
   "original_characters": 6437,
-  "characters": 6437,
-  "derivative_status": "unchanged_not_verified",
+  "characters": 6436,
+  "derivative_status": "rechecked_human_review_required",
   "generation_calls": 0,
   "source_refresh_performed": false,
   "publication_approved": false,
@@ -18,5 +18,10 @@
     "traceable_excerpt_review_required": 3
   },
   "original_export_run_id": 46529940491,
-  "revision_history_verified": true
+  "revision_history_verified": true,
+  "previous_article_sha256": "31ae4640a51c234feda6ac67c7b4a1c389a387319497cbe68b0645df5bd19ae3",
+  "repair_notes": [
+    "誤字にいざをいざへ修正",
+    "混入語경우는を場合はへ修正。料金等の事実は変更せず引き続き保留"
+  ]
 }
