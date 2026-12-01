@@ -582,6 +582,15 @@ jobs:
           retention-days: 30
           if-no-files-found: ignore
 
+      - name: Upload draft confirmation records
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: affiliate-draft-confirmation-${{ github.run_number }}
+          path: data/wp_draft_journal/*.json
+          retention-days: 30
+          if-no-files-found: ignore
+
       - name: Upload articles requiring human review
         if: always()
         uses: actions/upload-artifact@v4

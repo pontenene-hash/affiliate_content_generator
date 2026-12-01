@@ -349,20 +349,15 @@ def load_verified_items():
 
 
 def wp_review_gate_check():
-    """Require v0.3+ WordPress plugin and an unprivileged writer account."""
-    base = config('WP_SITE_URL').rstrip('/')
-    username = config('WP_USERNAME')
-    password = config('WP_APP_PASSWORD')
-    if not all([base, username, password]):
-        raise RuntimeError('WordPress接続設定が不足しています')
-    endpoint = public_url(wordpress_endpoint(base, '/wp-json/ponte/v1/review-gate'))
-    response = requests.get(endpoint, auth=(username, password), timeout=TIMEOUT, allow_redirects=False)
-    reject_redirect(response)
-    data = response.json()
-    if not isinstance(data, dict) or not (data.get('active') is True and data.get('idempotent_drafts') is True
-            and data.get('human_only_approval') is True):
-        raise RuntimeError('PONTE確認プラグインv0.3以上を確認できません')
-    return data
+    """Check advertised gate features and the current writer's capabilities."""
+    return _wordpress_draft_client().preflight()
+
+
+def _wordpress_draft_client():
+    from wordpress_draft_safety import DraftClient
+    return DraftClient(config('WP_SITE_URL').rstrip('/'), config('WP_USERNAME'),
+                       config('WP_APP_PASSWORD'), requests, public_url,
+                       config('WP_DRAFT_JOURNAL_DIR', 'data/wp_draft_journal'))
 
 
 def wp_draft(title, html, review_reason='自動生成記事：人による公開前確認が必要です', idempotency_key='', metadata=None):
@@ -370,26 +365,14 @@ def wp_draft(title, html, review_reason='自動生成記事：人による公開
     if not re.fullmatch(r'[a-f0-9]{64}', str(idempotency_key)):
         raise ValueError('下書き保存には64文字の一意キーが必要です')
     gate = wp_review_gate_check()
-    base = config('WP_SITE_URL').rstrip('/')
-    endpoint = public_url(wordpress_endpoint(base, '/wp-json/ponte/v1/held-drafts'))
-    response = requests.post(
-        endpoint,
-        auth=(config('WP_USERNAME'), config('WP_APP_PASSWORD')),
-        json={'title': title, 'content': html,
-              'review_reason': review_reason[:3000],
-              'idempotency_key': idempotency_key,
-              **({'editorial_metadata': metadata} if metadata and gate.get('editorial_metadata') is True else {})},
-        timeout=40, allow_redirects=False,
-    )
-    reject_redirect(response)
-    data = response.json()
-    if not isinstance(data, dict) or data.get('review') not in ('needs_review', 'approved') or not data.get('id'):
-        raise RuntimeError('WordPressの確認状態を検証できません。管理画面で確認してください')
-    # A reused post may have been approved by a human, but never published by this process.
-    if data.get('status') != 'draft':
-        raise RuntimeError('既存投稿が下書きではありません。投稿ID: ' + str(data.get('id')))
-    from stage25_30 import valid_draft_response
-    return valid_draft_response(data)
+    from wordpress_draft_safety import WordPressSafetyStop
+    try:
+        return _wordpress_draft_client().save(title, html, review_reason, idempotency_key,
+                                               metadata, gate=gate)
+    except WordPressSafetyStop:
+        raise
+    except (OSError, RuntimeError):
+        raise WordPressSafetyStop('wp_journal_invalid', key=idempotency_key) from None
 
 
 def article_char_count(md):
@@ -1115,6 +1098,16 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product="", previe
                 completed += 1
 
             except Exception as exc:
+                from wordpress_draft_safety import WordPressSafetyStop
+                if isinstance(exc, WordPressSafetyStop):
+                    row = {'title': item['title'], 'status': 'error', 'reason': exc.code,
+                           'draft_save': {'request_key': exc.key, 'draft_id': exc.draft_id,
+                                          'confirmation_required': True}}
+                    if exc.draft_id is not None:
+                        row['wp_id'] = exc.draft_id
+                    report.append(row)
+                    stop_reason, stop_detail = 'wordpress_safety_stop', exc.code
+                    break
                 from run_controls import BudgetExhausted, active_budget
                 current_budget = active_budget.get()
                 budget_reason = (current_budget.exhaustion_reason() if current_budget else None)

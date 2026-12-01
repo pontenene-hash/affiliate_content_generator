@@ -17,9 +17,15 @@ def report_rows(batch, label):
         if not isinstance(quality, dict) or not isinstance(quality.get('issues', []), list):
             raise ValueError('品質レポートが不正です')
         reasons = [str(x.get('message', x.get('code', '要確認'))) for x in quality.get('issues', []) if isinstance(x, dict)]
+        from operation_dashboard import stop_detail_label
+        reason = stop_detail_label(result.get('reason')) or str(result.get('reason', ''))
+        action = ('WordPress管理画面で保存状態を確認。保存結果が不明なまま再送しないでください'
+                  if isinstance(result.get('draft_save'), dict) else
+                  '本文・根拠を確認。再実行は別途判断（この画面から実行しません）')
         rows.append({'レポート': label, '記事': str(result.get('title', '名称不明')),
-                     '状態': result['status'], '理由': ' / '.join(reasons) or str(result.get('reason', '')),
-                     '次の操作': '本文・根拠を確認。再実行は別途判断（この画面から実行しません）'})
+                     '状態': result['status'], '理由': ' / '.join(reasons) or reason,
+                     '下書き確認用ID': result['wp_id'] if type(result.get('wp_id')) is int and result['wp_id'] > 0 else '未取得',
+                     '次の操作': action})
     n = batch.get('unhandled_tasks')
     if n is not None and (type(n) is not int or n < 0):
         raise ValueError('未処理件数が不正です')

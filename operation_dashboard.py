@@ -3,6 +3,11 @@ from collections import Counter
 from html import escape
 
 STOP_DETAILS = {
+    'wp_preflight_failed': 'WordPressの確認ゲート・下書き専用権限を確認できないため停止',
+    'wp_journal_invalid': '下書き保存の確認記録に異常があるため停止',
+    'wp_payload_changed': '同じ保存キーの本文が変わったため停止',
+    'wp_save_unconfirmed': 'WordPress保存結果を確認できないため停止',
+    'wp_unknown_save_requires_review': '保存済みの可能性があるため再送せず停止',
     'provider_usage_unknown': 'API使用量を確認できないため停止',
     'reported_token_limit_reached': '報告トークン上限に到達',
     'generation_attempt_limit_reached': '生成試行回数上限に到達',
@@ -33,6 +38,7 @@ def build_dashboard(batch):
             continue
         attention.append({'title': str(row.get('title', ''))[:160],
                           'status': status[:80],
+                          'wp_id': row.get('wp_id') if type(row.get('wp_id')) is int and row['wp_id'] > 0 else None,
                           'issue_count': len(issues) if isinstance(quality, dict) else 1})
     return {'schema': 1, 'batch_status': batch.get('batch_status', 'unknown'),
             'stop_reason': batch.get('stop_reason'),
@@ -51,7 +57,8 @@ def render_html(dashboard):
     counts = ''.join(f'<tr><th>{escape(k)}</th><td>{v}</td></tr>'
                      for k, v in dashboard['status_counts'].items())
     tasks = ''.join('<tr><td>' + escape(x['title']) + '</td><td>'
-                    + escape(x['status']) + '</td><td>' + str(x['issue_count']) + '</td></tr>'
+                    + escape(x['status']) + '</td><td>' + str(x['issue_count']) + '</td><td>'
+                    + (str(x['wp_id']) if type(x.get('wp_id')) is int and x['wp_id'] > 0 else '未取得') + '</td></tr>'
                     for x in dashboard['attention'])
     planning = dashboard['planning']
     conflicts = len(planning.get('keyword_conflicts', []))
@@ -67,7 +74,7 @@ def render_html(dashboard):
             + '<p>停止詳細: ' + (stop_detail_label(dashboard.get('stop_detail')) or '詳細報告なし') + '</p>'
             f'<p>過去履歴の改善候補: {queue}件 / キーワード重複候補: {conflicts}件'
             '（検索結果の重複は未確認）</p>'
-            '<h2>確認が必要な記事</h2><table><tr><th>記事</th><th>状態</th><th>品質指摘数</th></tr>'
+            '<h2>確認が必要な記事</h2><table><tr><th>記事</th><th>状態</th><th>品質指摘数</th><th>下書き確認用ID</th></tr>'
             + tasks + '</table></html>')
 
 
