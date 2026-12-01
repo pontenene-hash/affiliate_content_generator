@@ -109,6 +109,10 @@ jobs:
         run: |
           php wordpress/tests/core_integration.php "$RUNNER_TEMP/ponte-wordpress-fixture/wordpress" | tee "$RUNNER_TEMP/ponte-core-tests.log"
           grep -Fx '23 real WordPress core scenarios passed; disposable database only' "$RUNNER_TEMP/ponte-core-tests.log"
+      - name: Exercise rendered manual approval form
+        run: |
+          php wordpress/tests/screen_integration.php "$RUNNER_TEMP/ponte-wordpress-fixture/wordpress" | tee "$RUNNER_TEMP/ponte-screen-tests.log"
+          grep -Fx '9 WordPress approval screen scenarios passed; disposable database only' "$RUNNER_TEMP/ponte-screen-tests.log"
       - name: Exercise draft client through loopback HTTP
         run: python wordpress/tests/http_integration.py --root "$RUNNER_TEMP/ponte-wordpress-fixture/wordpress"
       - name: Upload non-secret HTTP verification summary

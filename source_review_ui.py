@@ -66,6 +66,17 @@ def render_source_result(st, report):
         st.warning('JSONと本文のタイトルが異なります。別の記事を選んでいないか確認してください。')
     st.write({'商品': report['product'], '照合日時': report['checked_at'],
               '確認対象': len(report['tasks']), '保存資料': len(report['sources'])})
+    variations = report.get('source_term_variations', [])
+    if variations:
+        st.warning('公式資料の金額に差があります。適用条件と更新時期を確認するまで金額を確定しないでください。')
+        with st.expander('資料ごとの金額と条件を比較'):
+            for variation in variations:
+                st.write({'確認項目': variation['term'], '資料にある金額（円）': variation['values_yen']})
+                st.caption(variation['action'])
+                for statement in variation['source_statements']:
+                    st.write({'資料ID': statement['source_id'], '取得日時': statement['fetched_at']})
+                    st.code(statement['url'], language=None)
+                    st.code(statement['excerpt'], language=None)
     if report.get('article_diagnostics'):
         diagnostics = report['article_diagnostics']
         st.write({'本文文字数': diagnostics['characters'],
@@ -100,7 +111,8 @@ def render_source_result(st, report):
         st.write({'資料ID': source['source_id'], '資料の状態': source['status']})
         st.code(str(source['url']), language=None)
     labels = {'source_missing': '使用できる保存資料なし', 'no_matching_excerpt': '取得範囲に一致箇所なし',
-              'compare_scope_and_conditions': '候補あり・条件を要確認'}
+              'compare_scope_and_conditions': '候補あり・条件を要確認',
+              'source_terms_variation_review_required': '資料の金額差あり・適用条件を要確認'}
     for index, task in enumerate(report['tasks'], 1):
         with st.expander(f"確認項目 {index}：{labels.get(task['status'], '要確認')}"):
             st.write('記事の記述')
@@ -155,6 +167,9 @@ def derivative_issue_label(code):
               'destination_setup_review': 'プロフィール等の案内先の設定を確認してください',
               'derivative_medical_expression_review': '医療表現の根拠と文脈を確認してください',
               'derivative_unverified_status': '確認済み等の表現を見直してください',
+              'derivative_unexpected_script': '日本語への別言語の混入か、必要な引用かを確認してください',
+              'creative_instruction_language_review': '制作指示の言語の混入を確認してください',
+              'creative_instruction_medical_expression_review': '制作指示の医療表現と根拠を確認してください',
               'unregistered_destination': '登録された案内先と異なるURLがあります',
               'article_cta_uses_advertiser_url': '記事への案内と広告主へのリンクが混在しています',
               'derivative_claim_context_review': '本文と異なる条件・効果等の表現を確認してください',
