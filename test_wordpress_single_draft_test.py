@@ -85,7 +85,9 @@ def test_lost_response_stops_retry_and_redacts_error(fake,tmp_path):
     assert result['write_requests']==1 and result['manual_review_required'] is True
     assert 'NEVER_EXPORT' not in json.dumps(result)
     fake.lose_reply=False
-    assert run(fake,tmp_path)['findings']==['wp_unknown_save_requires_review']
+    retry=run(fake,tmp_path)
+    assert retry['findings']==['wp_unknown_save_requires_review']
+    assert retry['manual_review_required'] is True
     assert len(fake.posts)==1
 
 

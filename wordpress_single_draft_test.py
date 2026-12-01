@@ -88,7 +88,10 @@ def run_test(settings, http, public_url, journal_dir):
     if limited:
         report.update(read_requests=limited.reads, write_requests=limited.writes)
     if report['status'] != 'held_draft_confirmed':
-        report['manual_review_required'] = report['write_requests'] > 0 or report['draft_id'] is not None
+        report['manual_review_required'] = (
+            report['write_requests'] > 0 or report['draft_id'] is not None
+            or any(code in report['findings'] for code in (
+                'wp_unknown_save_requires_review', 'wp_journal_invalid', 'wp_payload_changed')))
     return report
 
 
