@@ -2,9 +2,9 @@ name: Offline Regression Tests
 
 on:
   push:
-    branches: [feature-affiliate-v2-validation]
+    branches: [feature-affiliate-v2-validation, main]
   pull_request:
-    branches: [feature-affiliate-v2-validation]
+    branches: [feature-affiliate-v2-validation, main]
 
 permissions:
   contents: read
@@ -40,3 +40,14 @@ jobs:
 
       - name: Run offline regression suite
         run: python -m pytest -q
+
+      - name: Record offline prelaunch checks
+        run: python prelaunch_check.py --output prelaunch_report.json
+
+      - name: Upload offline prelaunch checks
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prelaunch-python-${{ matrix.python-version }}
+          path: prelaunch_report.json
+          if-no-files-found: ignore

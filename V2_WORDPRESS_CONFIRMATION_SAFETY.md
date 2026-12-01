@@ -89,3 +89,9 @@ V2とmainのファイル一覧を読み取り確認したが、WP側プラグイ
 - [WordPress REST API: Users](https://developer.wordpress.org/rest-api/reference/users/)
 - [WordPress REST API: Posts](https://developer.wordpress.org/rest-api/reference/posts/)
 - [Application Passwords over HTTPS](https://developer.wordpress.org/rest-api/using-the-rest-api/authentication/)
+
+
+## 保存ソースの追加調査（2026-12-01）
+
+過去の保存ファイルから確認プラグイン0.4.3を入手し、静的にV2との接続仕様を照合できた。
+配備済みの版やPHPの実行結果ではない。詳細はV2_WORDPRESS_PLUGIN_SOURCE_REVIEW.md。

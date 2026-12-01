@@ -277,6 +277,10 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
+      - name: Check free API declaration before live preview
+        env:
+          PONTE_FREE_API_CONFIRMED: ${{ vars.PONTE_FREE_API_CONFIRMED }}
+        run: python execution_policy.py
       - run: python -m pip install -r requirements.txt
       - name: Restore isolated preview checkpoint
         if: inputs.save_checkpoint == true && inputs.resume_run_id != '' && github.event.repository.private == true
@@ -294,6 +298,7 @@ jobs:
           GH_HISTORY_TOKEN: ${{ github.token }}
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_BRANCH: ${{ github.ref_name }}
+          PONTE_REGISTRY_BRANCH: ${{ github.ref_name }}
           PREVIEW_LIMIT: ${{ inputs.preview_limit }}
           PONTE_ARTICLE_INTERVAL_SECONDS: ${{ inputs.article_interval_seconds }}
           PONTE_ARTICLE_INTERVAL_MODE: after_completion
