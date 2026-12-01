@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "status": "held_draft_confirmed",
+  "findings": [],
+  "read_requests": 3,
+  "write_requests": 1,
+  "generation_api_calls": 0,
+  "search_api_calls": 0,
+  "publication_approved": false,
+  "draft_id": 1062,
+  "manual_review_required": false,
+  "test_copy_only": true,
+  "idempotency_key": "cd9079e24be22d31a30bc88148ef5d94c52868e27eb4fca23fc216e83f4d3cfb",
+  "plugin_version": "0.4.4",
+  "draft_status": "draft",
+  "review_status": "needs_review",
+  "edit_url": "https://ponte-nene.net/wp-admin/post.php?post=1062&action=edit",
+  "title": "【動作確認・公開しない】PONTE 下書き保存テスト（2026-12-01）",
+  "content_sha256": "a918ec79d60af35cddd1307abe0a17a8380330e77687dd81aa5065bd111b6895",
+  "verified_on_jst": "2026-12-01",
+  "source_commit": "0af59c912a4da2f9dede5b1420310a5f4b6ac593",
+  "source_tree": "b86568e9d0eb6f1aabb044274a5acacd858f0fe9",
+  "activation_commit": "5ab144de45b798cc275c328fe1c7974c77b7fae5",
+  "workflow_run": 46603590956,
+  "workflow_job": 142490636809,
+  "verification_url": "https://github.com/pontenene-hash/affiliate_content_generator/actions/runs/46603590956",
+  "offline_run": 46603382926,
+  "offline_checks": {
+    "python_311": "passed",
+    "python_312": "passed",
+    "python_tests": 1058,
+    "php_scenarios": 67,
+    "wordpress_core_scenarios": 23,
+    "real_loopback_http": "passed, including exact single test copy and needs_review metadata"
+  },
+  "scope": "One fixed test draft only; not an affiliate generation or publication test.",
+  "limitations": [
+    "Production article facts and medical expressions still need review.",
+    "Human approval/publication was not performed.",
+    "Free-tier identity of generation/search credentials was not established by this WordPress check.",
+    "No schedule activation or main modification."
+  ]
+}
