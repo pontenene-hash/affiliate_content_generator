@@ -11,6 +11,7 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from wordpress_draft_safety import DraftClient, WordPressSafetyStop
+from wordpress_preflight import inspect_connection
 
 
 class LoopbackTransport:
@@ -71,6 +72,11 @@ def exercise(root, php):
             raise RuntimeError('Local fixture readiness failed')
         client = DraftClient('https://ponte-fixture.invalid', *auth, transport, lambda u:u, root.parent/'client-journal')
         gate = client.preflight()
+        diagnosis = inspect_connection({'WP_SITE_URL':'https://ponte-nene.net',
+            'WP_USERNAME':auth[0],'WP_APP_PASSWORD':auth[1]}, transport,
+            lambda u:u.replace('https://ponte-nene.net/', 'https://ponte-fixture.invalid/',1))
+        assert diagnosis['status']=='read_only_preflight_passed' and diagnosis['requests_attempted']==2
+        assert diagnosis['write_requests']==0 and transport.writes==0
         completed = []
         import hashlib
         def key(name): return hashlib.sha256(name.encode()).hexdigest()
@@ -105,6 +111,7 @@ def exercise(root, php):
                     '確認',key('sanitize'),gate=gate),'wp_save_unconfirmed')
         assert transport.writes == 7
         summary = {'schema':1,'transport':'loopback_http_application_password',
+                   'readonly_preflight_passed':True,
                    'five_sequential_drafts_confirmed':True,'retry_post_count_unchanged':True,
                    'human_edit_preserved':True,'lost_response_stops_automatic_retry':True,
                    'real_sanitization_difference_stops_confirmation':True,

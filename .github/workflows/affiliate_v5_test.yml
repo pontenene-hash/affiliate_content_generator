@@ -22,6 +22,10 @@ on:
         description: "Check one official page only (no AI or search); keep run_live off"
         type: boolean
         default: false
+      wordpress_preflight:
+        description: "Read WordPress gate and writer only (2 GETs; no posts or generation)"
+        type: boolean
+        default: false
       preview_reuse_topics:
         description: "Preview only: reuse existing topics without changing history"
         type: boolean
@@ -55,6 +59,11 @@ jobs:
         if: inputs.source_probe == true && inputs.run_live == true
         run: |
           echo "Select either source_probe or run_live, not both."
+          exit 1
+      - name: Reject mixed WordPress preflight mode
+        if: inputs.wordpress_preflight == true && (inputs.source_probe == true || inputs.run_live == true)
+        run: |
+          echo "WordPress preflight must be run by itself."
           exit 1
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -241,7 +250,7 @@ jobs:
           echo "Scheduled article generation was not executed."
 
   source-probe:
-    if: github.ref == 'refs/heads/feature-affiliate-v2-validation' && inputs.source_probe == true && inputs.run_live != true
+    if: github.ref == 'refs/heads/feature-affiliate-v2-validation' && inputs.source_probe == true && inputs.run_live != true && inputs.wordpress_preflight != true
     needs: test-v5
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -266,7 +275,7 @@ jobs:
           if-no-files-found: warn
 
   live-preview:
-    if: github.ref == 'refs/heads/feature-affiliate-v2-validation' && inputs.run_live == true
+    if: github.ref == 'refs/heads/feature-affiliate-v2-validation' && inputs.run_live == true && inputs.wordpress_preflight != true
     needs: test-v5
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -326,3 +335,31 @@ jobs:
           path: .ponte-preview-cache/review.sqlite3
           retention-days: 1
           if-no-files-found: ignore
+
+  wordpress-preflight:
+    if: github.ref == 'refs/heads/feature-affiliate-v2-validation' && inputs.wordpress_preflight == true && inputs.run_live != true && inputs.source_probe != true
+    needs: test-v5
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - name: Read configured WordPress gate and writer without saving posts
+        env:
+          WP_SITE_URL: ${{ secrets.WP_URL }}
+          WP_USERNAME: ${{ secrets.WP_USERNAME }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python wordpress_preflight.py --output wordpress_preflight.json
+      - name: Upload redacted WordPress preflight
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: affiliate-v2-wordpress-preflight
+          path: wordpress_preflight.json
+          if-no-files-found: warn
