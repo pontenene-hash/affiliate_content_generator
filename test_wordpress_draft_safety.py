@@ -14,7 +14,7 @@ TITLE, BODY = '本文の題名', '<p>原稿の本文です。</p>'
 class FakeWordPress:
     """Stateful fake: the server can save successfully and lose its response."""
     def __init__(self):
-        self.gate = {'active': True, 'idempotent_drafts': True, 'human_only_approval': True}
+        self.gate = {'active': True, 'idempotent_drafts': True, 'human_only_approval': True, 'content_bound_approval': True}
         self.user = {'id': 7, 'roles': ['contributor'], 'capabilities': {'edit_posts': True}}
         self.rows, self.posts, self.gets = {}, [], []
         self.lose_reply = self.fail_read = self.redirect = False
@@ -73,6 +73,16 @@ def test_confirmed_retry_reads_current_draft_without_another_post(setup):
     record = json.loads(paths[0].read_text())
     assert record['state'] == 'confirmed' and record['draft_id'] == 42
     assert not any(value in paths[0].read_text() for value in ('secret', TITLE, BODY, 'example.com', 'writer'))
+
+
+@pytest.mark.parametrize('flag', [None, False, 0, 1, 'true', [], {}])
+def test_old_or_ambiguous_content_approval_gate_stops_before_user_or_post(setup, flag):
+    client, fake = setup
+    fake.gate['content_bound_approval'] = flag
+    with pytest.raises(WordPressSafetyStop, match='wp_preflight_failed'):
+        save(client)
+    assert len(fake.gets) == 1 and fake.posts == []
+    assert not client.journal_dir.exists()
 
 
 @pytest.mark.parametrize('capability', ['publish_posts', 'edit_others_posts', 'manage_options', 'unfiltered_html'])

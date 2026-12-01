@@ -81,6 +81,17 @@ def test_fingerprint_tracks_runtime_change_but_excludes_generated_reports(tmp_pa
     assert runtime_fingerprint(tmp_path)!=old
 
 
+def test_fingerprint_includes_installable_wordpress_plugin(tmp_path):
+    subprocess.run(['git','init','-q',str(tmp_path)],check=True)
+    path=tmp_path/'wordpress/ponte-affiliate-review/plugin.php'
+    path.parent.mkdir(parents=True)
+    path.write_text('<?php // first version')
+    subprocess.run(['git','-C',str(tmp_path),'add','.'],check=True)
+    before=runtime_fingerprint(tmp_path)
+    path.write_text('<?php // changed approval behavior')
+    assert runtime_fingerprint(tmp_path)!=before
+
+
 def test_report_never_approves_deployment_even_with_passing_offline_checks():
     report=build_report(ROOT)
     assert all(r['passed'] for r in report['checks'])

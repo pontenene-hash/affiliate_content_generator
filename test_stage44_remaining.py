@@ -17,7 +17,7 @@ def wp(monkeypatch, tmp_path):
     for k,v in {'WP_SITE_URL':'https://example.com','WP_USERNAME':'test','WP_APP_PASSWORD':'fake'}.items(): monkeypatch.setenv(k,v)
     with patch.object(p,'public_url',side_effect=lambda x:x), patch.object(p.requests,'get') as get, patch.object(p.requests,'post') as post:
         get.return_value.status_code=200
-        get.return_value.json.return_value={'active':True,'idempotent_drafts':True,'human_only_approval':True}
+        get.return_value.json.return_value={'active':True,'idempotent_drafts':True,'human_only_approval':True,'content_bound_approval':True}
         post.return_value.status_code=200
         post.return_value.json.return_value={'id':42,'status':'draft','review':'needs_review'}
         def respond(url, **kwargs):
@@ -39,7 +39,7 @@ def test_wp_retry_same_key(wp):
     for _ in range(2): assert p.wp_draft('title','body',idempotency_key='a'*64)==42
     assert all(c.kwargs['json']['idempotency_key']=='a'*64 and c.kwargs['allow_redirects'] is False for c in post.call_args_list)
 
-@pytest.mark.parametrize('gate',[None,[],{}, {'active':True,'idempotent_drafts':False,'human_only_approval':True}])
+@pytest.mark.parametrize('gate',[None,[],{}, {'active':True,'idempotent_drafts':False,'human_only_approval':True,'content_bound_approval':True}])
 def test_gate_fails_closed(wp,gate):
     get,post=wp; get.return_value.json.return_value=gate
     with pytest.raises(RuntimeError): p.wp_draft('title','body',idempotency_key='a'*64)

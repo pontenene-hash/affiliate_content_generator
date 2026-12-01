@@ -14,6 +14,7 @@ def runtime_files(root):
     return sorted(p for p in tracked if p and (
         (p.endswith('.py') and '/' not in p and not p.startswith('test'))
         or (p.startswith('.github/workflows/') and p.endswith(('.yml', '.yaml')))
+        or (p.startswith('wordpress/ponte-affiliate-review/') and p.endswith('.php'))
         or (p.startswith('requirements') and '/' not in p)))
 
 
@@ -44,6 +45,10 @@ def inspect_workflows(root):
     check('preview_default_off', preview['on']['workflow_dispatch']['inputs']['run_live']['default']=='false')
     check('offline_ci_covers_main_and_v2', all(set(offline['on'][event]['branches']) >=
           {'main','feature-affiliate-v2-validation'} for event in ('push','pull_request')))
+    plugin_steps = offline.get('jobs',{}).get('wordpress-plugin',{}).get('steps',[])
+    check('wordpress_plugin_executed_in_ci', any(
+        s.get('run')=='php wordpress/tests/review_gate_test.php' and 'if' not in s
+        for s in plugin_steps))
     for code, rows in [('batch_free_declaration_before_connections',steps),('preview_free_declaration_before_connections',live_steps)]:
         expected_condition = ("github.event_name == 'schedule' || (!inputs.safe_patch_check && !inputs.social_json_fix_check)"
                               if rows is steps else None)
@@ -91,7 +96,8 @@ def build_report(root):
             'runtime_fingerprint':runtime_fingerprint(root), 'checks':checks,
             'status':'offline_checks_passed_external_review_required' if all(r['passed'] for r in checks) else 'offline_findings_require_fix',
             'external_checks_not_performed':['provider_free_tier','wordpress_plugin_deployment',
-                'wordpress_draft_roundtrip','source_fact_and_medical_review','real_media_and_profile_destinations',
+                'wordpress_draft_roundtrip','wordpress_final_content_reapproval',
+                'source_fact_and_medical_review','real_media_and_profile_destinations',
                 'journal_restore_between_runners','long_running_operation','analytics_connections','production_registry_branch'],
             'network_calls':0, 'production_deployment_approved':False, 'publication_approved':False,
             'limitations':'Static workflow settings and source fingerprint only. Repository variables, billing, credentials, deployment, server behavior and content facts were not verified.'}

@@ -88,7 +88,7 @@ class DraftClient:
         try:
             gate = self.get('/wp-json/ponte/v1/review-gate')
             if not isinstance(gate, dict) or any(gate.get(k) is not True for k in (
-                    'active', 'idempotent_drafts', 'human_only_approval')):
+                    'active', 'idempotent_drafts', 'human_only_approval', 'content_bound_approval')):
                 raise ValueError('Required review-gate features unavailable')
             user = self.get('/wp-json/wp/v2/users/me', context='edit', _fields='id,roles,capabilities')
             return dict(gate, writer_id=writer_id(user))
