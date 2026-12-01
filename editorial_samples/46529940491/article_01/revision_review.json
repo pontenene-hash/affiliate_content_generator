@@ -1,0 +1,22 @@
+{
+  "original_article_sha256": "31ae4640a51c234feda6ac67c7b4a1c389a387319497cbe68b0645df5bd19ae3",
+  "article_sha256": "31ae4640a51c234feda6ac67c7b4a1c389a387319497cbe68b0645df5bd19ae3",
+  "source_snapshot_sha256": "2cdb502bf1c64b9bba977bf78fbeefadf259415d3583ba55e447ff4f7da50c89",
+  "checked_at": "2026-12-01T00:22:30.699453+00:00",
+  "original_characters": 6437,
+  "characters": 6437,
+  "derivative_status": "unchanged_not_verified",
+  "generation_calls": 0,
+  "source_refresh_performed": false,
+  "publication_approved": false,
+  "issue_codes": [
+    "testimonial_verification_required",
+    "commercial_terms_review",
+    "source_context_review"
+  ],
+  "source_status_counts": {
+    "traceable_excerpt_review_required": 3
+  },
+  "original_export_run_id": 46529940491,
+  "revision_history_verified": true
+}

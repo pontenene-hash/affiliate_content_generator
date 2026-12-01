@@ -34,6 +34,23 @@ def build_source_review(details_raw, article_raw, now=None):
     current_title = re.search(r'^#\s+(.+)$', article, re.M)
     report['article_title_matches_export'] = (None if not isinstance(exported_title, str) else
         bool(current_title and current_title.group(1).strip() == exported_title.strip()))
+    from auto_pipeline import article_char_count, ARTICLE_MIN_CHARS, ARTICLE_MAX_CHARS
+    from editorial_review import verification_labels
+    count = article_char_count(article)
+    report['article_diagnostics'] = {'characters': count,
+        'within_target_length': ARTICLE_MIN_CHARS <= count <= ARTICLE_MAX_CHARS,
+        'unverified_review_labels': verification_labels(article)}
+    original_hash = details.get('article_sha256')
+    report['derivative_status'] = ('not_bound_to_original' if not isinstance(original_hash, str) else
+        'unchanged_not_verified' if original_hash == report['article_sha256'] else 'edited_recheck_required')
+    destination = details.get('affiliate_url')
+    report['article_quality'] = None
+    if isinstance(destination, str) and destination.strip():
+        from auto_pipeline import full_quality
+        report['article_quality'] = full_quality(article,
+            {'title': product, 'url': official, 'text': '\n'.join(row['text'] for row in snapshot['sources'])},
+            {'title': product, 'genre': details.get('genre', metadata.get('category', 'その他のサービス'))},
+            destination)
     return report
 
 
@@ -43,6 +60,21 @@ def render_source_result(st, report):
         st.warning('JSONと本文のタイトルが異なります。別の記事を選んでいないか確認してください。')
     st.write({'商品': report['product'], '照合日時': report['checked_at'],
               '確認対象': len(report['tasks']), '保存資料': len(report['sources'])})
+    if report.get('article_diagnostics'):
+        diagnostics = report['article_diagnostics']
+        st.write({'本文文字数': diagnostics['characters'],
+                  '目安の文字数': '範囲内' if diagnostics['within_target_length'] else '要確認',
+                  '確認済み等の見出し': '要確認' if diagnostics['unverified_review_labels'] else '検出なし'})
+    quality = report.get('article_quality')
+    if isinstance(quality, dict):
+        st.write({'本文の品質指摘': len(quality.get('issues', []))})
+        with st.expander('本文の再検査で見つかった確認事項'):
+            for issue in quality.get('issues', []):
+                st.code(str(issue.get('message', '本文を確認してください')), language=None)
+    else:
+        st.info('旧形式の記事JSONのため、本文品質の一括検査に必要な広告リンク情報がありません。根拠照合と文字数の結果を表示しています。')
+    if report.get('derivative_status') != 'unchanged_not_verified':
+        st.info('編集後の本文と既存SNS・LP・制作指示の整合は未確認です。旧データをそのまま完成版として使わないでください。')
     if report['retained_sources_truncated'] or report['omitted_sources']:
         st.info('取得資料に省略があります。一致箇所がなくても、公式情報が存在しないとは断定できません。')
     if not report['sources']: st.info('再照合できる保存資料がありません。')

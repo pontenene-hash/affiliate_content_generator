@@ -5,6 +5,11 @@ from urllib.parse import urlsplit
 from growth_advice import norm
 
 
+def verification_labels(article):
+    return [heading.strip() for heading in re.findall(r'^#{1,6}\s+(.+)$', article, re.M)
+            if re.search(r'(?:確認済み|検証済み|実証済み|審査済み)(?:の|である)?(?:商品|サービス|情報|特徴|効果|内容)', heading)]
+
+
 def evidence_status(row, article, today=None):
     today = today or date.today()
     if not isinstance(row, dict):
@@ -44,6 +49,10 @@ def editorial_review(article, evidence=(), today=None):
         seen.add(key)
     faq = [h for h in headings if re.search(r'FAQ|よくある質問', h, re.I)]
     findings = []
+    labels = verification_labels(article)
+    if labels:
+        findings.append({'code': 'unverified_review_status', 'detail': labels,
+                         'action': '資料の取得を事実確認済みと表現しないでください。確認者と根拠が必要です'})
     if duplicates:
         findings.append({'code': 'duplicate_heading', 'detail': duplicates, 'action': '同じ見出しの内容を比較し、条件を残して統合してください'})
     if len(faq) > 1:

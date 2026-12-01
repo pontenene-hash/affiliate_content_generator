@@ -9,7 +9,7 @@ class Section:
     target: int
     evidence_required: bool
 
-BASE = [('intro','読者の悩みと検索意図',7,False),('criteria','選ぶ際の判断基準',14,False),('features','確認済みの商品特徴',18,True),('comparison','比較・メリットとデメリット',18,True),('usage','利用前の確認事項',15,True),('faq','よくある質問',12,True),('summary','まとめ・広告明示とCTA',6,False)]
+BASE = [('intro','読者の悩みと検索意図',7,False),('criteria','選ぶ際の判断基準',14,False),('features','公式資料に記載された商品特徴',18,True),('comparison','比較・メリットとデメリット',18,True),('usage','利用前の確認事項',15,True),('faq','よくある質問',12,True),('summary','まとめ・広告明示とCTA',6,False)]
 SPECIAL = {'medical':('medical_limits','検査目的・限界・受診相談',20,True),'nutrition':('nutrition_safety','成分・摂取条件・安全性',16,True),'cosmetic':('cosmetic_limits','使用方法・効能表現の範囲',16,True),'contract':('contract_terms','料金・契約・解約条件',16,True),'food':('food_safety','原材料・保存・アレルギー',16,True),'health_unknown':('health_unknown','商品区分と安全性の確認',16,True)}
 
 def plan(name, genre, context='', target=6000):

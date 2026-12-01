@@ -34,6 +34,10 @@ def complete_sections(article, generate, check, count, minimum=5000, maximum=800
             article,quality=candidate,new
             audit.append('accepted section: '+m.group(1))
         except Exception as exc:
+            from run_controls import BudgetExhausted
+            from stage25_30 import retry_kind
+            if isinstance(exc, BudgetExhausted) or retry_kind(exc) == 'stop_batch':
+                raise
             audit.append('retained original: '+type(exc).__name__)
     if count(article)<minimum:
         audit.append("minimum not reached; human review required")

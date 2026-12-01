@@ -611,6 +611,10 @@ def full_quality(md, page, item, link):
     # the external quality checker accepts its other claims.
     from stage4_metadata import source_issues
     additional = extra_issues(md) + source_issues(md, page['text']) + ad_issues(md, rendered_html, link)
+    from editorial_review import verification_labels
+    if verification_labels(md):
+        additional.append({'code': 'unverified_review_status',
+                           'message': '確認済み等の見出しは検証の実施記録と根拠を確認してください'})
     from specialist_review import specialist_review
     additional += specialist_review(item['title'], item['genre'], md)['issues']
     if additional:
@@ -989,6 +993,8 @@ def _run_batch(limit=5, dry_run=False, preview=False, preview_product="", previe
                     (dest / 'article.md').write_text(md, encoding='utf-8')
                     (dest / 'article.html').write_text(rendered_html, encoding='utf-8')
                     details = {'title': title, 'keyword': keyword, 'angle': angle,
+                               'article_sha256': hashlib.sha256(md.encode('utf-8')).hexdigest(),
+                               'genre': item['genre'], 'affiliate_url': link,
                                'quality': quality, 'characters': actual_chars,
                                'seo_metadata': metadata, 'editorial_notes': editorial_notes,
                                'competitors': competitors, 'revision_audit': audit,

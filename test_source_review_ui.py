@@ -66,3 +66,19 @@ def test_crossed_article_title_is_visible_without_falsely_approving_it():
     report = build_source_review(json.dumps(value).encode(), '# 別の記事\n店舗の料金。'.encode(), NOW)
     assert report['article_title_matches_export'] is False
     assert report['publication_approved'] is False
+
+
+def test_edited_new_export_is_rechecked_and_marks_sns_for_review():
+    import hashlib
+    value = details()
+    original = '# 商品\n\n## 特徴\n\n素材の選び方。'
+    value.update(affiliate_url='https://example.com/ad', genre='暮らし',
+                 article_sha256=hashlib.sha256(original.encode()).hexdigest())
+    edited = '# 商品\n\n## 確認済みの商品特徴\n\nこのサプリでがんが必ず治ります。'
+    result = build_source_review(json.dumps(value).encode(), edited.encode(), NOW)
+    assert result['derivative_status'] == 'edited_recheck_required'
+    codes = [issue['code'] for issue in result['article_quality']['issues']]
+    assert 'unverified_review_status' in codes and 'article_too_short' in codes
+    assert 'high_risk_claim' in codes
+    assert result['article_diagnostics']['within_target_length'] is False
+    assert result['publication_approved'] is False

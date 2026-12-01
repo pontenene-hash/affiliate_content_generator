@@ -33,5 +33,9 @@ def revise_checked_article(md, quality, source, product, keyword, llm, check, no
                     and not (count(candidate) > count(md) and new['article_too_short'] <= old['article_too_short']))):
             return md, quality, '新規指摘または改善不足。原稿保持。'
         return candidate, after, f'修正採用：指摘{sum(old.values())}件→{sum(new.values())}件。人による確認は必須。'
-    except Exception:
+    except Exception as exc:
+        from run_controls import BudgetExhausted
+        from stage25_30 import retry_kind
+        if isinstance(exc, BudgetExhausted) or retry_kind(exc) == 'stop_batch':
+            raise
         return md, quality, 'AI修正・再検査失敗。原稿保持。'
