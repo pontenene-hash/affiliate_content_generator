@@ -4,11 +4,22 @@ from specialist_review import classify
 
 TOPICS = [('スペアパーツ|交換用部品','交換部品の型番と適合性を確認'),('ギフト|包装|ラッピング','贈り物の用途と包装条件を確認'),('送料|費用|価格|決済','購入時の総費用と決済条件を確認'),('比較|メリット|デメリット','購入先ごとの比較基準を整理'),('商品カテゴリー|商品特徴|品揃え','用途に合う商品と仕様を確認'),('利用前|購入前|注意','注文前の確認手順を整理'),('口コミ|評判','口コミの出典と個人差を確認')]
 
+SERVICE_TOPICS = [('メディア|テープ|納品形式', '残したい映像と納品形式を整理'),
+                  ('送料|費用|価格|料金|決済', '利用時の総費用と支払い条件を確認'),
+                  ('比較|メリット|デメリット', '依頼先を比較する観点を整理'),
+                  ('利用前|申し込|申込|注意|手順', '依頼前の確認手順を整理'),
+                  ('口コミ|評判', '口コミの出典と個人差を確認')]
+
 def creative_context(article, product, fallback):
     headings='\n'.join(re.findall(r'^#{2,3}\s+(.+)$',article,re.M))
-    topics=[label for pattern,label in TOPICS if re.search(pattern,headings+'\n'+article)]
+    # A dubbing service should not inherit shopping/specification copy. Use
+    # procedural questions, never turn article claims into verified facts.
+    dubbing = bool(re.search(r'ダビング', product))
+    rules = SERVICE_TOPICS if dubbing else TOPICS
+    topics=[label for pattern,label in rules if re.search(pattern,headings+'\n'+article)]
     if len(topics)<3: return fallback
-    return '# '+product+'の選び方\n\n'+ '\n\n'.join('## '+t for t in topics)
+    title = product + ('の利用前チェック' if dubbing else 'の選び方')
+    return '# '+title+'\n\n'+ '\n\n'.join('## '+t for t in topics)
 
 def expansion_prompt(product, genre, heading, section, current, feedback, sources, missing):
     tags=classify(product,genre)

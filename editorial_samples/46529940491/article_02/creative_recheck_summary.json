@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "original_export_run_id": 46529940491,
+  "article_sha256": "895743f6bb9babb5f6502b33d87d7c1e6fdfccef4a9ca5e563e09ed9ba87eaf8",
+  "original_bundle_sha256": "53aa048673eeaa9c60dc74859a95a1a20a74044556dfd17a296e217ca353da41",
+  "revised_bundle_sha256": "3ec1f6b17187423691cc2db393a65ea0e3c5aa3a1bb897cc380c5ec513d241f2",
+  "body_binding": "matches",
+  "before_issue_counts": {
+    "derivative_body_binding_required": 1,
+    "destination_setup_review": 3,
+    "derivative_claim_context_review": 3,
+    "prompt_copy_mismatch": 4
+  },
+  "after_issue_counts": {
+    "destination_setup_review": 3
+  },
+  "instruction_findings": 8,
+  "carousel_slides": 9,
+  "video_seconds": {
+    "reel": 45,
+    "youtube": 45,
+    "tiktok": 45
+  },
+  "different_video_sequences": true,
+  "generation_calls": 0,
+  "publication_approved": false,
+  "human_review_required": true,
+  "limits": "文章と構成のルール検査のみ。ハッシュ一致は意味の整合や根拠の確認ではありません。画像・動画の実物、リンク先とプロフィールの配備、医療・広告の専門判断は未確認。",
+  "review_notes": [
+    "送料・料金に関する残る候補は確認項目の説明。新しい価格・無料条件の断定は追加していない。自動検査の指摘は残している。",
+    "プロフィールの案内先・制作指示の文脈・実際の画像動画は未確認。本文の根拠確認も継続。"
+  ]
+}

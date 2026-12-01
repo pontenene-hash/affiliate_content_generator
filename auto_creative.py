@@ -154,12 +154,13 @@ def _gbp_video_prompt(title, product):
         '最初から最後まで広告であることが分かるようPR表示を入れる。'
         f'商品名：{product}。テーマ：{title}。\n\n'
         '【シーン構成】\n'
-        '0〜5秒：読者の疑問を紹介する導入（5秒）。\n'
-        '5〜13秒：商品・サービスの概要（8秒）。\n'
-        '13〜23秒：記事で確認できる特徴や手順（10秒）。\n'
-        '23〜33秒：利用前の注意点・確認事項（10秒）。\n'
-        '33〜40秒：記事で詳しく解説している内容を紹介（7秒）。\n'
-        '40〜45秒：ブログ記事への案内・CTA（5秒）。\n\n'
+        '0〜4秒：読者の疑問を紹介する表紙（4秒）。\n'
+        '4〜12秒：商品・サービスの概要（8秒）。\n'
+        '12〜20秒：利用の目的と選び方（8秒）。\n'
+        '20〜27秒：記事で確認できる特徴や手順（7秒）。\n'
+        '27〜34秒：利用前の注意点・確認事項（7秒）。\n'
+        '34〜41秒：記事で詳しく解説している内容を紹介（7秒）。\n'
+        '41〜45秒：案内先の設定を確認した上でCTA（4秒）。\n\n'
         '【制作上の注意】\n'
         '上記の各シーンの秒数を守り、合計45秒にする。'
         '字幕は読みやすい長さにする。'
@@ -233,6 +234,8 @@ def save_bundle(bundle, root='creative_outputs'):
     )
     if 'creative_export_review' in bundle:
         (dest / 'creative_review.json').write_text(json.dumps(bundle['creative_export_review'], ensure_ascii=False, indent=2), encoding='utf-8')
+    if 'derivative_review' in bundle:
+        (dest / 'derivative_review.json').write_text(json.dumps(bundle['derivative_review'], ensure_ascii=False, indent=2), encoding='utf-8')
     blog = '\n\n'.join(
         f"## {x['purpose']} — {x['suggested_section']}\n"
         f"ファイル名：{x['filename']}\n{x['prompt']}"

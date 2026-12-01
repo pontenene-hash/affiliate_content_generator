@@ -584,6 +584,13 @@ def creative_for_draft(md, title, product_name, wp_id, link, original_article=No
         bundle['creative_export_review']['automatic_cta_repairs'] = repairs
         from stage31_45 import audit_export
         bundle['stage31_45_review'] = audit_export(bundle)
+        from derivative_review import body_digest, review_derivatives
+        current_article = original_article if original_article is not None else md
+        bundle['article_sha256'] = body_digest(current_article)
+        bundle['creative_context_sha256'] = body_digest(md)
+        bundle['publication_approved'] = False
+        bundle['human_review_required'] = True
+        bundle['derivative_review'] = review_derivatives(current_article, bundle, product_name, link)
         save_bundle(bundle)
         return 'saved'
     except Exception as exc:

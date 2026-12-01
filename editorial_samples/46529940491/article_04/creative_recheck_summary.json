@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "original_export_run_id": 46529940491,
+  "article_sha256": "bb742d82f08fb9948503b4855145ec680f62428ba84bea87856c8516a63bac82",
+  "original_bundle_sha256": "2a03abc3c9cda1f55579a8ce44dcb91e5a9acc14510ab06b93e51c7ced5db280",
+  "revised_bundle_sha256": "53b9a885bb29e4d702039df660b7f3c18490023d95d662447a8cec1229f93012",
+  "body_binding": "matches",
+  "before_issue_counts": {
+    "derivative_title_mismatch": 1,
+    "derivative_body_binding_required": 1,
+    "creative_structure_repeated_slide_body": 1,
+    "creative_structure_repeated_video_content": 1,
+    "destination_setup_review": 3,
+    "prompt_copy_mismatch": 7
+  },
+  "after_issue_counts": {
+    "destination_setup_review": 3
+  },
+  "instruction_findings": 8,
+  "carousel_slides": 9,
+  "video_seconds": {
+    "reel": 45,
+    "youtube": 45,
+    "tiktok": 45
+  },
+  "different_video_sequences": true,
+  "generation_calls": 0,
+  "publication_approved": false,
+  "human_review_required": true,
+  "limits": "文章と構成のルール検査のみ。ハッシュ一致は意味の整合や根拠の確認ではありません。画像・動画の実物、リンク先とプロフィールの配備、医療・広告の専門判断は未確認。",
+  "review_notes": [
+    "送料・料金に関する残る候補は確認項目の説明。新しい価格・無料条件の断定は追加していない。自動検査の指摘は残している。",
+    "プロフィールの案内先・制作指示の文脈・実際の画像動画は未確認。本文の根拠確認も継続。"
+  ]
+}

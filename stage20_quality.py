@@ -33,8 +33,10 @@ def initial_sections(generate, prompt, product, genre, strategy):
     return first.rstrip()+'\n\n'+second.strip()
 
 def public_snippet(article):
-    from stage19_context import TOPICS
-    allowed={label for _,label in TOPICS}
+    from stage19_context import TOPICS, SERVICE_TOPICS
+    allowed={label for _,label in TOPICS + SERVICE_TOPICS}
     topics=list(dict.fromkeys(t for t in re.findall(r'^##\s+(.+)$',article,re.M) if t in allowed))
     if not topics: return '商品の特徴や利用前に確認したいポイントを記事で紹介しています。'
-    return '商品選びで迷ったら、'+ '、'.join(t.replace('を確認','').replace('を整理','') for t in topics[:3])+'をチェックしてみませんか。'
+    intro = ('サービスの利用を検討している方へ。' if any(t in {label for _, label in SERVICE_TOPICS[:-1]} for t in topics)
+             else '商品選びで迷ったら、')
+    return intro + '、'.join(t.replace('を確認','').replace('を整理','') for t in topics[:3])+'をチェックしてみませんか。'

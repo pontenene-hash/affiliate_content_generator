@@ -15,3 +15,13 @@ def test_expansion_context():
 
 def test_medical_retained():
     assert '検査の限界' in expansion_prompt('尿がん検査','健康','目的','','',[],'資料',1000)
+
+
+def test_dubbing_topics_do_not_promote_the_service_as_a_shop_or_copy_claims():
+    from stage20_quality import public_snippet
+    article = '## メディアと納品形式\n## 料金と決済\n## メリットと注意点\n全て無料で最高の仕上がり。'
+    result = creative_context(article, 'エイペックスダビング', 'fallback')
+    assert '購入先' not in result and '注文前' not in result
+    assert '納品形式' in result and '支払い条件' in result and '依頼先' in result
+    assert '全て無料' not in result and '最高' not in result
+    assert 'サービスの利用' in public_snippet(result)

@@ -58,7 +58,7 @@ def test_complete_review_panel_starts_without_requesting_api_credentials():
     from streamlit.testing.v1 import AppTest
     app = AppTest.from_string('import streamlit as st\nfrom source_review_ui import render_source_review\nrender_source_review(st)').run()
     assert not app.exception
-    assert len(app.get('file_uploader')) == 2
+    assert len(app.get('file_uploader')) == 3
 
 
 def test_crossed_article_title_is_visible_without_falsely_approving_it():
