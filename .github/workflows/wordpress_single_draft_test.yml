@@ -1,0 +1,50 @@
+name: WordPress One Approved Test Draft
+
+on:
+  push:
+    branches: [feature-affiliate-v2-validation]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ponte-one-approved-test-draft-20261201
+  cancel-in-progress: false
+
+jobs:
+  one-test-draft:
+    # Ordinary commits and ALL reruns skip. Explicit one-off operator activation only.
+    if: >-
+      github.ref == 'refs/heads/feature-affiliate-v2-validation' &&
+      github.event.head_commit.message == 'PONTE_APPROVED_SINGLE_DRAFT_SMOKE_20261201' &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install validation dependencies without production credentials
+        run: python -m pip install -r requirements.txt pytest PyYAML
+      - name: Verify offline suite before any site connection
+        run: python -m pytest -q
+      - name: Save one fixed held test draft and verify it
+        env:
+          WP_SITE_URL: ${{ secrets.WP_URL }}
+          WP_USERNAME: ${{ secrets.WP_USERNAME }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          PONTE_LIVE_DRAFT_TEST: create-one-held-test-draft-20261201
+        run: python wordpress_single_draft_test.py --output wordpress_single_draft_report.json --journal-dir wordpress_single_draft_journal
+      - name: Retain redacted result and uncertainty journal
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: wordpress-single-test-draft-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            wordpress_single_draft_report.json
+            wordpress_single_draft_journal/*.json
+          retention-days: 30
+          if-no-files-found: ignore

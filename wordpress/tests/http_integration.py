@@ -12,6 +12,7 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from wordpress_draft_safety import DraftClient, WordPressSafetyStop
 from wordpress_preflight import inspect_connection
+from wordpress_single_draft_test import run_test as run_single_draft_test, ACK
 
 
 class LoopbackTransport:
@@ -110,8 +111,23 @@ def exercise(root, php):
         expect_stop(lambda:client.save('Sanitized fixture','<p>本文</p><script>alert(1)</script>',
                     '確認',key('sanitize'),gate=gate),'wp_save_unconfirmed')
         assert transport.writes == 7
+        # Exact one-off copy and held-meta readback through real WordPress core.
+        one_settings = {'WP_SITE_URL':'https://ponte-nene.net', 'WP_USERNAME':auth[0],
+                        'WP_APP_PASSWORD':auth[1], 'PONTE_LIVE_DRAFT_TEST':ACK}
+        before_single = transport.writes
+        one = run_single_draft_test(one_settings, transport,
+            lambda u:u.replace('https://ponte-nene.net', 'https://ponte-fixture.invalid',1),
+            root.parent/'single-test-journal')
+        assert one['status']=='held_draft_confirmed', one
+        assert one['write_requests']==1 and one['read_requests']==3
+        assert transport.writes==before_single+1
+        retry = run_single_draft_test(one_settings, transport,
+            lambda u:u.replace('https://ponte-nene.net', 'https://ponte-fixture.invalid',1),
+            root.parent/'single-test-journal')
+        assert retry['status']=='held_draft_confirmed' and retry['write_requests']==0
+        assert transport.writes==before_single+1
         summary = {'schema':1,'transport':'loopback_http_application_password',
-                   'readonly_preflight_passed':True,
+                   'readonly_preflight_passed':True,'single_test_draft_and_hold_confirmed':True,
                    'five_sequential_drafts_confirmed':True,'retry_post_count_unchanged':True,
                    'human_edit_preserved':True,'lost_response_stops_automatic_retry':True,
                    'real_sanitization_difference_stops_confirmation':True,
