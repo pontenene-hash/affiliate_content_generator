@@ -138,3 +138,12 @@ main向けCI、実行ブランチと商品登録ブランチの対応、検査�
 保存時のスラッシュ処理と、V2の新しい必須機能の事前検査を追加。
 Python1,007件とPHP67ケースをオフラインで検証。詳細はV2_WORDPRESS_CONTENT_APPROVAL.md。
 本番の配備・WP本体との連携・最終本文の確認手順は未検証。main変更や実投稿は行っていない。
+
+## WordPress本体を使う隔離連携検証（2026-12-01）
+
+WordPress6.9.12＋使い捨てSQLiteで本体のREST/保存/承認状態23項目と、
+実HTTP・Application Passwordによるテスト原稿5件の下書き保存を確認。
+本番と同じDraftClientで、応答消失・人の編集・サニタイズ差異・GETだけの再確認を検証した。
+MySQL8.0でも同じ検証を行うCIジョブを追加。Python回帰1,010件合格。
+詳細はV2_WORDPRESS_CORE_INTEGRATION.md。実サイトへの配備・投稿、追加生成API利用は0回。
+実サイト固有のTLS/他プラグイン/承認画面、APIの実際の無料枠、長期運用等は未完了。

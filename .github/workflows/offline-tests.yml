@@ -73,3 +73,47 @@ jobs:
           name: PONTE-Review-Gate-v0.4.4-candidate
           path: PONTE_Review_Gate_v0.4.4.zip
           if-no-files-found: error
+
+  wordpress-core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: ponte_fixture
+          MYSQL_USER: ponte_fixture
+          MYSQL_PASSWORD: ponte-disposable-test-only
+          MYSQL_ROOT_PASSWORD: ponte-disposable-root-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      PONTE_WP_FIXTURE: '1'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install HTTP test dependency
+        run: python -m pip install requests
+      - name: Prepare new disposable WordPress
+        run: python wordpress/tests/prepare_core_fixture.py --database mysql --work-dir "$RUNNER_TEMP/ponte-wordpress-fixture"
+      - name: Exercise actual core and MySQL
+        run: |
+          php wordpress/tests/core_integration.php "$RUNNER_TEMP/ponte-wordpress-fixture/wordpress" | tee "$RUNNER_TEMP/ponte-core-tests.log"
+          grep -Fx '23 real WordPress core scenarios passed; disposable database only' "$RUNNER_TEMP/ponte-core-tests.log"
+      - name: Exercise draft client through loopback HTTP
+        run: python wordpress/tests/http_integration.py --root "$RUNNER_TEMP/ponte-wordpress-fixture/wordpress"
+      - name: Upload non-secret HTTP verification summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: wordpress-core-http-verification
+          path: ${{ runner.temp }}/ponte-wordpress-fixture/http-summary.json
+          if-no-files-found: error
