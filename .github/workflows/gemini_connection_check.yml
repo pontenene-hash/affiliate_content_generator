@@ -1,0 +1,49 @@
+name: Gemini One Short Reply Verification
+
+on:
+  push:
+    branches: [feature-affiliate-v2-validation]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ponte-one-gemini-reply-20261203
+  cancel-in-progress: false
+
+jobs:
+  one-short-reply:
+    # Observed free project + user key replacement permit one response on this push.
+    # Other parents, ordinary commits, main, PRs and reruns do not use Gemini.
+    if: >-
+      github.ref == 'refs/heads/feature-affiliate-v2-validation' &&
+      github.event.before == 'cfbfb3c0068d64cc370d1e05f77e266c78130e94' &&
+      github.event.head_commit.message == 'PONTE_ONE_GEMINI_REPLY_20261203' &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install and verify without production credentials
+        run: |
+          python -m pip install -r requirements.txt pytest PyYAML
+          python -m pytest -q
+      - name: Request one short reply without search or WordPress credentials
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PONTE_GEMINI_FREE_KEY_CONFIRMED: 'true'
+          PONTE_GEMINI_CHECK: PONTE_ONE_GEMINI_REPLY_20261203
+        run: python gemini_connection_check.py --output gemini_one_reply_report.json
+      - name: Keep redacted verification metadata only
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: gemini-one-reply-${{ github.run_id }}-${{ github.run_attempt }}
+          path: gemini_one_reply_report.json
+          retention-days: 30
+          if-no-files-found: ignore
