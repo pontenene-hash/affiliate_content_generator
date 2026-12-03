@@ -24,3 +24,12 @@ V2ブランチ、親a6bc765、厳密なコミットメッセージPONTE_ONE_BRAV
 実接続結果はBrave One Search Verificationの非機密レポートで確認する。
 この診断は請求履歴、Geminiキーのプロジェクト対応、定期運用、実記事の生成品質やWordPress送信を検証しない。
 Braveのプラン条件・結果の保存可否は運用前にも確認し、今回の検索結果は保存しない。
+
+## 実接続結果
+
+2026-12-03、実行47075465157で検索1回、HTTP200、有効な検索結果取得を確認。
+記事生成0回、本番WordPress通信0回。検索内容・APIキーは報告に含めない。
+追加18件を含む1,161件と、同じソースのオフラインCI全5ジョブが合格。
+非機密の実行証拠はvalidation_evidence/brave_one_search_20261203.json。
+実行: https://github.com/pontenene-hash/affiliate_content_generator/actions/runs/47075465157
+請求履歴の自動検証・Geminiキーの対応確認・定期運用開始は行っていない。
