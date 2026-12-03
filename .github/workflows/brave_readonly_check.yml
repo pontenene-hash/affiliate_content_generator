@@ -1,0 +1,49 @@
+name: Brave One Search Verification
+
+on:
+  push:
+    branches: [feature-affiliate-v2-validation]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ponte-one-brave-search-20261203
+  cancel-in-progress: false
+
+jobs:
+  one-search:
+    # The observed Free-only cap and key registration authorize this one initial push.
+    # Ordinary pushes, other parents, main, PRs and all reruns do not call the API.
+    if: >-
+      github.ref == 'refs/heads/feature-affiliate-v2-validation' &&
+      github.event.before == 'a6bc765e30b6c6acca87dbfa4ece8c83774e7a8c' &&
+      github.event.head_commit.message == 'PONTE_ONE_BRAVE_SEARCH_20261203' &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install and verify without provider credentials
+        run: |
+          python -m pip install -r requirements.txt pytest PyYAML
+          python -m pytest -q
+      - name: Perform one search without generation or WordPress credentials
+        env:
+          BRAVE_API_KEY: ${{ secrets.BRAVE_API_KEY }}
+          PONTE_BRAVE_FREE_CREDITS_CONFIRMED: 'true'
+          PONTE_BRAVE_CHECK: PONTE_ONE_BRAVE_SEARCH_20261203
+        run: python brave_readonly_check.py --output brave_one_search_report.json
+      - name: Keep redacted connection result only
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: brave-one-search-${{ github.run_id }}-${{ github.run_attempt }}
+          path: brave_one_search_report.json
+          retention-days: 30
+          if-no-files-found: ignore

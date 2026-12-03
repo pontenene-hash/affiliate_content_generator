@@ -83,8 +83,10 @@ def brave_search(query, count=10):
             'X-Subscription-Token': key,
             'Accept': 'application/json'
         },
-        timeout=TIMEOUT
+        timeout=TIMEOUT,
+        allow_redirects=False
     )
+    reject_redirect(response)
     response.raise_for_status()
 
     return [
