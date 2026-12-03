@@ -55,6 +55,11 @@ $response = rest_do_request($request);
 screen_assert($response->get_status()===200, 'Cannot prepare held screen fixture');
 $id = (int)$response->get_data()['id'];
 wp_set_current_user($admin);
+// The REST endpoint sanitizes input before storage. Also exercise the renderer
+// against legacy/imported metadata which did not pass through that endpoint.
+screen_assert(strpos(get_post_meta($id,'_ponte_affiliate_review_reason',true),'<script>')===false,
+              'REST review reason must be sanitized');
+update_post_meta($id,'_ponte_affiliate_review_reason','<script>screen_escape_probe()</script>');
 $list = screen_html(0);
 screen_assert(strpos($list, 'post_id='.$id)!==false, 'Held draft absent from queue');
 $passed[]='held draft listed for administrator';
