@@ -59,7 +59,16 @@ wp_set_current_user($admin);
 // against legacy/imported metadata which did not pass through that endpoint.
 screen_assert(strpos(get_post_meta($id,'_ponte_affiliate_review_reason',true),'<script>')===false,
               'REST review reason must be sanitized');
-update_post_meta($id,'_ponte_affiliate_review_reason','<script>screen_escape_probe()</script>');
+// update_post_meta also runs the registered sanitizer. Seed a legacy row in this
+// guarded disposable database directly, then invalidate WordPress's meta cache.
+global $wpdb;
+$seeded = $wpdb->update($wpdb->postmeta,
+    ['meta_value'=>'<script>screen_escape_probe()</script>'],
+    ['post_id'=>$id,'meta_key'=>'_ponte_affiliate_review_reason'],['%s'],['%d','%s']);
+screen_assert($seeded!==false, 'Cannot seed disposable legacy metadata');
+wp_cache_delete($id,'post_meta');
+screen_assert(get_post_meta($id,'_ponte_affiliate_review_reason',true)==='<script>screen_escape_probe()</script>',
+              'Legacy renderer fixture must contain the original markup');
 $list = screen_html(0);
 screen_assert(strpos($list, 'post_id='.$id)!==false, 'Held draft absent from queue');
 $passed[]='held draft listed for administrator';
