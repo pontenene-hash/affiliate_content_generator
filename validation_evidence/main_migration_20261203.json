@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "date_jst": "2026-12-03",
+  "tested_commit": "603c5281349fcbfb12474af6873cf6ad672c11b1",
+  "tested_tree": "9a508ccf4c35a7d99cf7d253aff4a21d8706eef9",
+  "main_base": "91ced1466dc695486877453e46b407547133d6a6",
+  "main_unique_commits_integrated": 5,
+  "resolutions": [
+    "Keep V2 safety workflow and explicit registry branch selection",
+    "Restore HARIO from main",
+    "Remove one exact duplicate APEX item",
+    "Keep medical product disabled"
+  ],
+  "python_tests_passed": 1122,
+  "ci_run_id": 47060513952,
+  "ci_jobs_passed": 5,
+  "browser_artifact_id": 15697252989,
+  "browser_artifact_digest": "32793a33d4f1eea1af4d74d16d0b09617c0bb9252f5bea8442cf7772f0b9b77a",
+  "repository_variables_observed": {
+    "PONTE_FREE_API_CONFIRMED": "unset",
+    "PONTE_ENABLE_V2_SCHEDULE": "unset"
+  },
+  "environment_variables_observed": "No environment variables configured in Actions variables page",
+  "existing_auto_workflow_state": "enabled; observed Disable workflow menu item; no setting changed",
+  "generation_api_calls_this_validation": 0,
+  "production_wordpress_requests_this_validation": 0,
+  "main_modified": false,
+  "main_merge_approved": false,
+  "schedule_activation_approved": false,
+  "publication_approved": false,
+  "limitations": [
+    "Chromium responsive widths are not physical iPhone/Safari tests",
+    "Free-tier project to deployed credential matching is not verified",
+    "Rollback is isolated source restoration, not a live WordPress or data restore",
+    "Media generation prompts are not completed images/videos",
+    "Source factual and medical approval remains separate"
+  ]
+}
