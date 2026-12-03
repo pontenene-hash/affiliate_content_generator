@@ -60,6 +60,9 @@ def inspect_workflows(root):
     schedule = auto['on']['schedule']
     check('requested_eight_am_schedule_preserved', schedule==[{'cron':'0 8 5,15,25 * *','timezone':'Asia/Tokyo'}])
     batch = next(s for s in steps if s.get('name')=='Generate affiliate drafts and creative prompts')
+    check('durable_draft_journal_on_executed_branch', all(batch.get('env',{}).get(k)==v for k,v in {
+        'PONTE_DRAFT_JOURNAL_BACKEND':'github','GH_HISTORY_TOKEN':'${{ github.token }}',
+        'GITHUB_BRANCH':'${{ github.ref_name }}'}.items()))
     check('completion_cooldown_and_generation_limits', all(batch.get('env',{}).get(k)==v for k,v in {
         'PONTE_ARTICLE_INTERVAL_SECONDS':'300','PONTE_ARTICLE_INTERVAL_MODE':'after_completion',
         'PONTE_GENERATION_MIN_INTERVAL_SECONDS':'8','PONTE_GENERATION_ATTEMPT_LIMIT':'80',

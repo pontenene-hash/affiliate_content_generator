@@ -37,6 +37,7 @@ def test_real_workflow_defaults_require_explicit_activation_and_free_declaration
 
 
 @pytest.mark.parametrize('mutation,code',[
+    ('durable_journal_missing','durable_draft_journal_on_executed_branch'),
     ('automatic_schedule','schedule_requires_separate_activation'),
     ('extra_test','extra_gemini_test_default_off'),
     ('main_ci_missing','offline_ci_covers_main_and_v2'),
@@ -48,6 +49,8 @@ def test_unsafe_release_preparation_is_detected(tmp_path,mutation,code):
     docs={name:yaml.load((ROOT/'.github/workflows'/name).read_text(),Loader=yaml.BaseLoader)
           for name in ('affiliate_auto.yml','affiliate_v5_test.yml','offline-tests.yml')}
     auto=docs['affiliate_auto.yml'];steps=auto['jobs']['generate']['steps']
+    if mutation=='durable_journal_missing':
+        next(s for s in steps if s.get('name')=='Generate affiliate drafts and creative prompts')['env'].pop('PONTE_DRAFT_JOURNAL_BACKEND')
     if mutation=='automatic_schedule': auto['jobs']['generate']['if']='true'
     if mutation=='extra_test': auto['on']['workflow_dispatch']['inputs']['test_gemini']['default']='true'
     if mutation=='main_ci_missing': docs['offline-tests.yml']['on']['pull_request']['branches']=['feature-affiliate-v2-validation']

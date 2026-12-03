@@ -444,6 +444,7 @@ jobs:
           WP_USERNAME: ${{ secrets.WP_USERNAME }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
           WP_SAVE_HELD_DRAFTS: 'true'
+          PONTE_DRAFT_JOURNAL_BACKEND: github
           GITHUB_TOKEN: ${{ secrets.AFFILIATE_GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GH_HISTORY_TOKEN: ${{ github.token }}

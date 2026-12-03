@@ -1,7 +1,7 @@
 """Draft-only WordPress transport with local uncertainty records and readback.
 
 No publication endpoint is called. Local records do not replace server-side
-idempotency, survive neither deletion nor an un-restored ephemeral runner.
+idempotency. The scheduled batch also persists records before POST to GitHub.
 """
 import hashlib
 import json
@@ -64,7 +64,7 @@ def verify_readback(data, draft_id, author_id, title, content):
 
 
 class DraftClient:
-    def __init__(self, base, username, password, http, public_url, journal_dir):
+    def __init__(self, base, username, password, http, public_url, journal_dir, journal_store=None):
         if any(not isinstance(v, str) or not v.strip() for v in (base, username, password)):
             raise WordPressSafetyStop('wp_preflight_failed')
         try:
@@ -73,6 +73,7 @@ class DraftClient:
             raise WordPressSafetyStop('wp_preflight_failed') from None
         self.base, self.auth, self.http, self.public_url = base, (username, password), http, public_url
         self.journal_dir = Path(journal_dir)
+        self.journal_store = journal_store
         self.scope = digest([base.rstrip('/'), username])
 
     def endpoint(self, suffix):
@@ -99,11 +100,18 @@ class DraftClient:
         try:
             if path.is_symlink():
                 raise ValueError('Linked journal')
-            if not path.exists():
-                return None
-            if path.stat().st_size > 5000:
-                raise ValueError('Oversized journal')
-            record = json.loads(path.read_text(encoding='utf-8'))
+            if self.journal_store is not None:
+                record = self.journal_store.read(path.name)
+                if record is None:
+                    if path.exists():
+                        raise ValueError('Durable journal missing')
+                    return None
+            else:
+                if not path.exists():
+                    return None
+                if path.stat().st_size > 5000:
+                    raise ValueError('Oversized journal')
+                record = json.loads(path.read_text(encoding='utf-8'))
             fields = {k: v for k, v in record.items() if k != 'checksum'}
             if (record.get('checksum') != digest(fields) or record.get('schema') != 1
                     or record.get('scope') != self.scope or record.get('key') != key
@@ -123,7 +131,10 @@ class DraftClient:
         record = {'schema': 1, 'scope': self.scope, 'key': key, 'payload_hash': payload_hash,
                   'state': state, 'draft_id': draft_id,
                   'updated_at': datetime.now(timezone.utc).isoformat()}
-        atomic_json(path, dict(record, checksum=digest(record)))
+        record = dict(record, checksum=digest(record))
+        atomic_json(path, record)
+        if self.journal_store is not None:
+            self.journal_store.write(path.name, record)
 
     def _readback(self, draft_id, gate, title, content):
         data = self.get(f'/wp-json/wp/v2/posts/{draft_id}', context='edit',

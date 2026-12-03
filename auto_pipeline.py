@@ -354,10 +354,15 @@ def wp_review_gate_check():
 
 
 def _wordpress_draft_client():
-    from wordpress_draft_safety import DraftClient
+    from wordpress_draft_safety import DraftClient, WordPressSafetyStop
+    from draft_journal_store import configured_store
+    try:
+        journal_store = configured_store()
+    except OSError:
+        raise WordPressSafetyStop('wp_journal_invalid') from None
     return DraftClient(config('WP_SITE_URL').rstrip('/'), config('WP_USERNAME'),
                        config('WP_APP_PASSWORD'), requests, public_url,
-                       config('WP_DRAFT_JOURNAL_DIR', 'data/wp_draft_journal'))
+                       config('WP_DRAFT_JOURNAL_DIR', 'data/wp_draft_journal'), journal_store=journal_store)
 
 
 def wp_draft(title, html, review_reason='自動生成記事：人による公開前確認が必要です', idempotency_key='', metadata=None):
