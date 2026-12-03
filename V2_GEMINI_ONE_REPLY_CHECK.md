@@ -30,3 +30,14 @@ V2、親cfbfb3c、厳密なコミットメッセージPONTE_ONE_GEMINI_REPLY_202
 
 公式価格確認: https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite
 2026-12-03確認時点でStandardの入力/出力はFree Tierともに無料と記載。
+
+## 実接続結果
+
+2026-12-03、実行47111149652 / job144269978582で短い固定応答1回が成功。
+Gemini 3.5 Flash-Liteを使用。キー末尾の補助確認と応答一致がともにtrue。
+報告使用量は入力8・出力1・合計9トークン。記事生成・検索・WordPress通信は0回。
+追加20件を含む1,181件と、同ソースのオフラインCI全5ジョブが合格。
+詳細はvalidation_evidence/gemini_one_reply_20261203.json。
+実行: https://github.com/pontenene-hash/affiliate_content_generator/actions/runs/47111149652
+画面とキー再登録操作による無料枠対応確認とAPI応答確認を完了。請求履歴自体は取得していない。
+mainマージ・定期実行開始・記事の実生成・本番WordPress書込みは今回実施していない。
