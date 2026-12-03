@@ -1,11 +1,11 @@
 {
   "original_article_sha256": "f3cff1bb063f6fc444500739fa008fcb31e195e5a5a7195d5dbac21171db5fa8",
-  "article_sha256": "4385af91302686f4238350d581daaeb35e5c321f4cb98cdce77bb1f7d8e9f1f8",
+  "article_sha256": "7f3fb6cbda8a015bd7c96949a44f921b07ad1a4e5374c4a44691a5ef3c0e0a43",
   "source_snapshot_sha256": "6728a9a24a2c3d54f0258ef69dfd8af576c6153cabcbf15e66057911d58a1013",
-  "checked_at": "2026-12-01T00:22:32.255334+00:00",
+  "checked_at": "2026-12-03T01:38:55.405714+00:00",
   "original_characters": 4504,
-  "characters": 5455,
-  "derivative_status": "edited_recheck_required",
+  "characters": 5558,
+  "derivative_status": "rechecked_human_review_required",
   "generation_calls": 0,
   "source_refresh_performed": false,
   "publication_approved": false,
@@ -13,8 +13,13 @@
     "source_context_review"
   ],
   "source_status_counts": {
-    "traceable_excerpt_review_required": 3
+    "stale_or_future": 3
   },
   "original_export_run_id": 46529940491,
-  "revision_history_verified": true
+  "revision_history_verified": true,
+  "conditions_previous_article_sha256": "4385af91302686f4238350d581daaeb35e5c321f4cb98cdce77bb1f7d8e9f1f8",
+  "conditions_checked_at": "2026-12-03T01:38:55.405714+00:00",
+  "repair_notes": [
+    "納期の固定的な数値を見直し、公式資料間の送料・手数料の違いを確認する説明を追加。"
+  ]
 }

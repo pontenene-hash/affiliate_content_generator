@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "original_export_run_id": 46529940491,
-  "article_sha256": "172ea572fcc8f332b0b54b3c47bb57126573448558442360d55fcf53178525eb",
+  "article_sha256": "6dc835c23a69200652b85ca2d92e9be2a528f8ab07a694d3e10e564678f9f01f",
   "original_bundle_sha256": "e95681a8234f0183e953ccb0d3da55e3addc10c1c140705fcebe41a5305820b6",
-  "revised_bundle_sha256": "4d651bfc3cd83c8ab145563ab122c4ceaba003ec662d81e8e02d60562be15825",
+  "revised_bundle_sha256": "27523330ca08f88168335ba7860aad0af17cd472299ee2e22c87e64e74b0145c",
   "body_binding": "matches",
   "before_issue_counts": {
     "derivative_body_binding_required": 1,
@@ -31,8 +31,12 @@
   "review_notes": [
     "送料・料金に関する残る候補は確認項目の説明。新しい価格・無料条件の断定は追加していない。自動検査の指摘は残している。",
     "プロフィールの案内先・制作指示の文脈・実際の画像動画は未確認。本文の根拠確認も継続。",
-    "言語修正後の本文へ再対応付けし、SNS制作データを追加APIなしで再検査。"
+    "言語修正後の本文へ再対応付けし、SNS制作データを追加APIなしで再検査。",
+    "納期表現の修正後に本文とSNSを再照合。SNS表示文言には元の固定納期の記載がないことを確認。"
   ],
   "previous_article_sha256": "31ae4640a51c234feda6ac67c7b4a1c389a387319497cbe68b0645df5bd19ae3",
-  "previous_revised_bundle_sha256": "b3d487fe5f68bd6c91009e92078dfd42354d0805cb11073ebffe8688c4e69352"
+  "previous_revised_bundle_sha256": "b3d487fe5f68bd6c91009e92078dfd42354d0805cb11073ebffe8688c4e69352",
+  "conditions_previous_article_sha256": "172ea572fcc8f332b0b54b3c47bb57126573448558442360d55fcf53178525eb",
+  "conditions_checked_at": "2026-12-03T01:38:53.186346+00:00",
+  "previous_conditions_bundle_sha256": "4d651bfc3cd83c8ab145563ab122c4ceaba003ec662d81e8e02d60562be15825"
 }

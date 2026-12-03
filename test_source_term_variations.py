@@ -92,6 +92,22 @@ def test_same_page_only_does_not_create_cross_page_difference():
     assert run('送料を確認。',rows)['source_term_variations']==[]
 
 
+@pytest.mark.parametrize('label', ['送料\n1個口につき880円。',
+                                  '送料1個口または1個あたり880円。',
+                                  '送料１個口あたり８８０円。'])
+def test_per_parcel_shipping_label_does_not_hide_a_page_difference(label):
+    report=run('送料を確認します。',[source(1,label),source(2,'送料756円。')])
+    row=report['source_term_variations'][0]
+    assert row['term']=='送料' and row['values_yen']==[756,880]
+    assert not row['verified'] and not report['publication_approved']
+
+
+def test_shipping_label_cannot_consume_a_following_cod_fee():
+    report=run('送料と代引手数料を確認。',
+               [source(1,'送料は別途必要。代引手数料440円。'),source(2,'送料756円。')])
+    assert report['source_term_variations']==[]
+
+
 def test_current_source_review_ui_displays_variations_without_html_execution():
     from streamlit.testing.v1 import AppTest
     sources=[source(1,'代引手数料440円。<script>alert(1)</script>'),

@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "original_export_run_id": 46529940491,
-  "article_sha256": "bb742d82f08fb9948503b4855145ec680f62428ba84bea87856c8516a63bac82",
+  "article_sha256": "9b7fa5ef0cc70aab0b7267c5cda9bda6331a6c009661612de7f7d6a5f073be43",
   "original_bundle_sha256": "2a03abc3c9cda1f55579a8ce44dcb91e5a9acc14510ab06b93e51c7ced5db280",
-  "revised_bundle_sha256": "53b9a885bb29e4d702039df660b7f3c18490023d95d662447a8cec1229f93012",
+  "revised_bundle_sha256": "b15abd9f2c4f4514bc263410a904ea66358eadf38ae4a385acca0dcb7a809497",
   "body_binding": "matches",
   "before_issue_counts": {
     "derivative_title_mismatch": 1,
@@ -30,6 +30,10 @@
   "limits": "文章と構成のルール検査のみ。ハッシュ一致は意味の整合や根拠の確認ではありません。画像・動画の実物、リンク先とプロフィールの配備、医療・広告の専門判断は未確認。",
   "review_notes": [
     "送料・料金に関する残る候補は確認項目の説明。新しい価格・無料条件の断定は追加していない。自動検査の指摘は残している。",
-    "プロフィールの案内先・制作指示の文脈・実際の画像動画は未確認。本文の根拠確認も継続。"
-  ]
+    "プロフィールの案内先・制作指示の文脈・実際の画像動画は未確認。本文の根拠確認も継続。",
+    "納期表現の修正後に本文とSNSを再照合。SNS表示文言には元の固定納期の記載がないことを確認。"
+  ],
+  "conditions_previous_article_sha256": "bb742d82f08fb9948503b4855145ec680f62428ba84bea87856c8516a63bac82",
+  "conditions_checked_at": "2026-12-03T01:38:55.033241+00:00",
+  "previous_conditions_bundle_sha256": "53b9a885bb29e4d702039df660b7f3c18490023d95d662447a8cec1229f93012"
 }
