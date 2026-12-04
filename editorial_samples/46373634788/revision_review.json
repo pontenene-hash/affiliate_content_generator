@@ -1,0 +1,16 @@
+{
+  "source_run": 46373634788,
+  "original_sha256": "e81d5bcbfadd6d4555b503db9962552e5e0df26bb3e69d9db14859178f4658e7",
+  "revised_sha256": "8df6239c316abcaf0ac4e8562b88a7f61e89c078997d60ad24ee1e1db6736490",
+  "characters": 5540,
+  "original_recheck_codes": [
+    "review_source_missing",
+    "source_context_review"
+  ],
+  "revised_recheck_codes": [
+    "source_context_review"
+  ],
+  "recheck_source": "original fetched product text unavailable; empty input retained, no factual approval",
+  "human_review_required": true,
+  "publication_approved": false
+}

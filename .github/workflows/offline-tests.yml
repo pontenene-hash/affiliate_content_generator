@@ -1,0 +1,154 @@
+name: Offline Regression Tests
+
+on:
+  push:
+    branches: [feature-affiliate-v2-validation, main]
+  pull_request:
+    branches: [feature-affiliate-v2-validation, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.12']
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install test dependencies
+        run: python -m pip install -r requirements.txt pytest PyYAML
+
+      - name: Compile application and test modules
+        run: python -m compileall -q .
+
+      - name: Run offline regression suite
+        run: python -m pytest -q
+
+      - name: Record offline prelaunch checks
+        run: python prelaunch_check.py --output prelaunch_report.json
+
+      - name: Upload offline prelaunch checks
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prelaunch-python-${{ matrix.python-version }}
+          path: prelaunch_report.json
+          if-no-files-found: ignore
+
+  wordpress-plugin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Check PHP runtime and syntax
+        run: |
+          php --version
+          php -l wordpress/ponte-affiliate-review/ponte-affiliate-review.php
+          php -l wordpress/tests/review_gate_test.php
+      - name: Exercise review gate without WordPress connections
+        run: php wordpress/tests/review_gate_test.php
+      - name: Build plugin deployment candidate
+        run: python3 build_wordpress_plugin.py --output PONTE_Review_Gate_v0.4.4.zip
+      - name: Upload plugin deployment candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: PONTE-Review-Gate-v0.4.4-candidate
+          path: PONTE_Review_Gate_v0.4.4.zip
+          if-no-files-found: error
+
+  wordpress-core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: ponte_fixture
+          MYSQL_USER: ponte_fixture
+          MYSQL_PASSWORD: ponte-disposable-test-only
+          MYSQL_ROOT_PASSWORD: ponte-disposable-root-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      PONTE_WP_FIXTURE: '1'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install HTTP test dependency
+        run: python -m pip install requests
+      - name: Prepare new disposable WordPress
+        run: python wordpress/tests/prepare_core_fixture.py --database mysql --work-dir "$RUNNER_TEMP/ponte-wordpress-fixture"
+      - name: Exercise actual core and MySQL
+        run: |
+          php wordpress/tests/core_integration.php "$RUNNER_TEMP/ponte-wordpress-fixture/wordpress" | tee "$RUNNER_TEMP/ponte-core-tests.log"
+          grep -Fx '23 real WordPress core scenarios passed; disposable database only' "$RUNNER_TEMP/ponte-core-tests.log"
+      - name: Exercise rendered manual approval form
+        run: |
+          php wordpress/tests/screen_integration.php "$RUNNER_TEMP/ponte-wordpress-fixture/wordpress" | tee "$RUNNER_TEMP/ponte-screen-tests.log"
+          grep -Fx '9 WordPress approval screen scenarios passed; disposable database only' "$RUNNER_TEMP/ponte-screen-tests.log"
+      - name: Exercise draft client through loopback HTTP
+        run: python wordpress/tests/http_integration.py --root "$RUNNER_TEMP/ponte-wordpress-fixture/wordpress"
+      - name: Upload non-secret HTTP verification summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: wordpress-core-http-verification
+          path: ${{ runner.temp }}/ponte-wordpress-fixture/http-summary.json
+          if-no-files-found: error
+
+  browser-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser test dependencies
+        run: python -m pip install -r requirements.txt playwright
+      - name: Prepare Chromium and Japanese fonts
+        run: |
+          python -m playwright install chromium --only-shell
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-noto-cjk
+      - name: Verify local mobile editing and downloads without provider credentials
+        run: python browser_ui_smoke.py --output "$RUNNER_TEMP/ponte-browser-review"
+      - name: Upload local UI verification screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: local-mobile-interface-verification
+          path: |
+            ${{ runner.temp }}/ponte-browser-review/report.json
+            ${{ runner.temp }}/ponte-browser-review/viewport-*.png
+            ${{ runner.temp }}/ponte-browser-review/server.log
+          retention-days: 14
+          if-no-files-found: ignore

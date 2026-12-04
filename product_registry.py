@@ -6,8 +6,47 @@ import re
 from pathlib import Path
 from urllib.parse import urlparse
 import requests
+import copy
 
 FILE = Path('data/affiliate_products.json')
+
+
+def validate_items(items):
+    if not isinstance(items, list):
+        raise ValueError('商品登録は配列で指定してください')
+    seen = set()
+    for row in items:
+        if (not isinstance(row, dict) or not isinstance(row.get('id'), str)
+                or not row['id'].strip() or row['id'] in seen):
+            raise ValueError('商品IDの欠落・重複を確認してください')
+        if 'enabled' in row and type(row['enabled']) is not bool:
+            raise ValueError('商品の有効・停止はtrue/falseで指定してください')
+        seen.add(row['id'])
+    return copy.deepcopy(items)
+
+
+def registry_items(payload):
+    if not isinstance(payload, dict) or 'products' not in payload:
+        raise ValueError('products配列を持つ商品登録JSONを指定してください')
+    return validate_items(payload['products'])
+
+
+def deduplicate_identical_registry(payload):
+    """Explicit offline repair only. Never chooses between different records."""
+    if not isinstance(payload, dict) or not isinstance(payload.get('products'), list):
+        raise ValueError('商品登録JSONの形式を確認してください')
+    unique, seen, removed = [], {}, 0
+    for row in payload['products']:
+        validate_items([row])
+        key = row['id']
+        if key in seen:
+            if seen[key] != row:
+                raise ValueError('同じ商品IDの登録内容が異なります。停止状態やURLを確認してください')
+            removed += 1
+        else:
+            seen[key] = row
+            unique.append(row)
+    return dict(copy.deepcopy(payload), products=validate_items(unique)), removed
 
 def parse_ad_code(code, asp='A8.net'):
     """Extract a publisher-issued tracking URL without altering its parameters."""
@@ -33,7 +72,10 @@ def parse_ad_code(code, asp='A8.net'):
 def github_config():
     token = os.environ.get('GITHUB_TOKEN', '').strip()
     repo = os.environ.get('GITHUB_REPOSITORY', '').strip()
-    branch = 'main'  # Shared product registry; independent of workflow branch.
+    # V2 development must never silently write the production registry.
+    branch = os.environ.get('PONTE_REGISTRY_BRANCH', 'feature-affiliate-v2-validation').strip()
+    if not branch or any(x in branch for x in ('..', '@{', '\\', ' ')) or branch.startswith('/'):
+        raise ValueError('PONTE_REGISTRY_BRANCHを確認してください')
     if token and re.fullmatch(r'[\w.-]+/[\w.-]+', repo):
         return token, repo, branch
     return None
@@ -46,11 +88,12 @@ def read_items():
         if r.status_code == 404:
             return []
         r.raise_for_status()
-        return json.loads(base64.b64decode(r.json()['content']).decode('utf-8')).get('products', [])
+        return registry_items(json.loads(base64.b64decode(r.json()['content']).decode('utf-8')))
     if not FILE.exists(): return []
-    return json.loads(FILE.read_text(encoding='utf-8')).get('products', [])
+    return registry_items(json.loads(FILE.read_text(encoding='utf-8')))
 
 def write_items(items):
+    items = validate_items(items)
     payload = json.dumps({'products':items}, ensure_ascii=False, indent=2) + '\n'
     cfg = github_config()
     if cfg:
@@ -64,10 +107,12 @@ def write_items(items):
         updated = requests.put(url, json=body, headers=headers, timeout=20)
         updated.raise_for_status()
     else:
-        FILE.parent.mkdir(parents=True, exist_ok=True)
-        FILE.write_text(payload, encoding='utf-8')
+        from batch_safety import atomic_json
+        atomic_json(FILE, {'products': items})
 
 def normalize_item(name, genre, product_url, ad_code, keyword='', enabled=True, asp='A8.net'):
+    if type(enabled) is not bool:
+        raise ValueError('商品の有効・停止はtrue/falseで指定してください')
     name = name.strip()
     if not name: raise ValueError('商品名を入力してください')
     product_url = product_url.strip()

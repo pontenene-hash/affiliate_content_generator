@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "checks": {
+    "nonempty": true,
+    "japanese_present": true,
+    "no_replacement_character": true
+  },
+  "source_host": "www.v-apex.com",
+  "fetched_at": "2026-11-30T14:37:47.825864+00:00",
+  "characters": 3241,
+  "sha256": "2166b4408a50822a880c0f0d366256bd18b0dc9678ac3aab892332cb7b7ffb23",
+  "term_counts": {
+    "店舗": 13,
+    "認証": 1,
+    "納期": 5,
+    "送料": 1,
+    "価格": 0,
+    "料金": 8,
+    "営業時間": 1,
+    "保証": 0,
+    "支払い": 7
+  },
+  "generation_calls": 0,
+  "search_calls": 0,
+  "publication_approved": false,
+  "limitations": "One entry page only, up to four public redirects; no guides. Character checks do not verify facts, prices, conditions, medical claims or all encodings.",
+  "workflow_run_id": 46440886786,
+  "code_sha": "9282d4382ef3c10515cc157fc582d7353a0fa2f7"
+}

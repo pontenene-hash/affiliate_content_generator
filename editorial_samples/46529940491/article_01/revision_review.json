@@ -1,0 +1,30 @@
+{
+  "original_article_sha256": "31ae4640a51c234feda6ac67c7b4a1c389a387319497cbe68b0645df5bd19ae3",
+  "article_sha256": "6dc835c23a69200652b85ca2d92e9be2a528f8ab07a694d3e10e564678f9f01f",
+  "source_snapshot_sha256": "2cdb502bf1c64b9bba977bf78fbeefadf259415d3583ba55e447ff4f7da50c89",
+  "checked_at": "2026-12-03T01:38:53.186346+00:00",
+  "original_characters": 6437,
+  "characters": 6503,
+  "derivative_status": "rechecked_human_review_required",
+  "generation_calls": 0,
+  "source_refresh_performed": false,
+  "publication_approved": false,
+  "issue_codes": [
+    "testimonial_verification_required",
+    "commercial_terms_review",
+    "source_context_review"
+  ],
+  "source_status_counts": {
+    "stale_or_future": 3
+  },
+  "original_export_run_id": 46529940491,
+  "revision_history_verified": true,
+  "previous_article_sha256": "31ae4640a51c234feda6ac67c7b4a1c389a387319497cbe68b0645df5bd19ae3",
+  "repair_notes": [
+    "誤字にいざをいざへ修正",
+    "混入語경우는を場合はへ修正。料金等の事実は変更せず引き続き保留",
+    "納期の固定的な数値を見直し、公式資料間の送料・手数料の違いを確認する説明を追加。"
+  ],
+  "conditions_previous_article_sha256": "172ea572fcc8f332b0b54b3c47bb57126573448558442360d55fcf53178525eb",
+  "conditions_checked_at": "2026-12-03T01:38:53.186346+00:00"
+}

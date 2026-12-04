@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "checked_at": "2026-12-01T04:23:53.311429+00:00",
+  "main_commit": "91ced1466dc695486877453e46b407547133d6a6",
+  "v2_parent_commit": "80ed18185801ce560d926f4a956206289bf5c30f",
+  "candidate_commit": "849b6ad8413cb6d053c8b49b87cb99b26f61c734",
+  "candidate_tree": "27de122f5143fca63d2675d2f798de38a35d4c54",
+  "merged_tree": "9c99dde6fd7c54d0f240dcfd45591f3e4dd536eb",
+  "integration_commit": "ccdb3a5f47972da5a6d7d5e726b9c1aa2de2a0b1",
+  "runtime_fingerprint": "cbc84dfab60328f7eab203d46b63df28dce5a17f7cc02a2d8cb7138a4b3e6167",
+  "conflicts": [
+    ".github/workflows/affiliate_v5_test.yml",
+    "product_registry.py"
+  ],
+  "resolutions": {
+    ".github/workflows/affiliate_v5_test.yml": "keep_validated_v2_version",
+    "product_registry.py": "keep_validated_v2_version"
+  },
+  "product_registry": {
+    "identical_duplicates_removed": 1,
+    "main_records": 3,
+    "v2_records": 2,
+    "merged_records": 3,
+    "all_ids_retained": true,
+    "v2_disabled_products_still_disabled": true
+  },
+  "integration_tests": {
+    "tests": 996,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "offline_prelaunch_checks_passed": true,
+  "rollback_source_matches_main": true,
+  "rollback_registry_and_runtime_fixture_preserved": true,
+  "original_head_index_and_branch_refs_unchanged": true,
+  "external_checks_not_performed": [
+    "provider_free_tier",
+    "wordpress_plugin_deployment",
+    "wordpress_draft_roundtrip",
+    "source_fact_and_medical_review",
+    "real_media_and_profile_destinations",
+    "journal_restore_between_runners",
+    "long_running_operation",
+    "analytics_connections",
+    "production_registry_branch"
+  ],
+  "generation_api_calls": 0,
+  "wordpress_requests": 0,
+  "remote_main_changed": false,
+  "production_deployment_approved": false,
+  "publication_approved": false,
+  "limitations": "Isolated detached worktree; known conflicts resolved to V2 source. Source rollback was not executed in production and legacy workflows were not run. Pause live workflows before any real rollback; operational records require reconciliation."
+}

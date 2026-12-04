@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "main_base": "91ced1466dc695486877453e46b407547133d6a6",
+  "source_paths_restored": 209,
+  "runtime_matches_previous_main": true,
+  "merged_registry_preserved": true,
+  "synthetic_history_and_journal_preserved": true,
+  "old_code_executed": false,
+  "production_modified": false,
+  "limitation": "Source rollback only. No live workflow disable, data restore or WordPress rollback was performed. The old schedule definition returns with old code, so the workflow must be disabled before a real rollback and remain disabled."
+}

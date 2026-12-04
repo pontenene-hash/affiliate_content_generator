@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "original_export_run_id": 46529940491,
+  "original_details_sha256": "71d06e45e1f1df49eb285c98b4af6eda8e38b3506fe526a329dd51cf123aaa45",
+  "official_url": "https://www.v-apex.com/",
+  "source_text_included": false,
+  "source_records": [
+    {
+      "id": "0",
+      "url": "https://www.v-apex.com/",
+      "fetched_at": "2026-11-30T22:50:08.703367+00:00",
+      "sha256": "2166b4408a50822a880c0f0d366256bd18b0dc9678ac3aab892332cb7b7ffb23",
+      "original_sha256": "2166b4408a50822a880c0f0d366256bd18b0dc9678ac3aab892332cb7b7ffb23",
+      "truncated": false,
+      "characters": 3241
+    },
+    {
+      "id": "1",
+      "url": "https://www.v-apex.com/system/",
+      "fetched_at": "2026-11-30T22:50:08.266189+00:00",
+      "sha256": "92ad1b372cd2fbeaffb24516e1a3a1572a2f3216c7172fe2ab768c03c3b66990",
+      "original_sha256": "92ad1b372cd2fbeaffb24516e1a3a1572a2f3216c7172fe2ab768c03c3b66990",
+      "truncated": false,
+      "characters": 2559
+    },
+    {
+      "id": "2",
+      "url": "https://www.v-apex.com/info/",
+      "fetched_at": "2026-11-30T22:50:08.702671+00:00",
+      "sha256": "7124a148dc89b198654d17e192c4f35fe391f46b99af3e30e65d9ab87f005f77",
+      "original_sha256": "7124a148dc89b198654d17e192c4f35fe391f46b99af3e30e65d9ab87f005f77",
+      "truncated": false,
+      "characters": 1355
+    }
+  ]
+}

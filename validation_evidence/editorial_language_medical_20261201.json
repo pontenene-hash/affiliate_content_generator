@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "checked_at": "2026-12-01T08:15:26.398377+00:00",
+  "baseline_commit": "c3398ca818e57e057b1e43c8c0ddc4476a0f62de",
+  "original_export_run_id": 46529940491,
+  "articles": [
+    {
+      "index": 1,
+      "characters": 6436,
+      "article_sha256": "172ea572fcc8f332b0b54b3c47bb57126573448558442360d55fcf53178525eb",
+      "quality_codes": [
+        "testimonial_verification_required",
+        "commercial_terms_review",
+        "source_context_review"
+      ],
+      "editorial_codes": [
+        "evidence_review"
+      ],
+      "derivative_issue_counts": {
+        "destination_setup_review": 3,
+        "derivative_claim_context_review": 7
+      },
+      "source_status_counts": {
+        "traceable_excerpt_review_required": 3
+      },
+      "evidence_tasks": 28,
+      "generation_calls": 0,
+      "source_refresh_performed": false,
+      "publication_approved": false,
+      "facts_verified": false
+    },
+    {
+      "index": 2,
+      "characters": 6470,
+      "article_sha256": "895743f6bb9babb5f6502b33d87d7c1e6fdfccef4a9ca5e563e09ed9ba87eaf8",
+      "quality_codes": [
+        "source_context_review"
+      ],
+      "editorial_codes": [
+        "evidence_review"
+      ],
+      "derivative_issue_counts": {
+        "destination_setup_review": 3
+      },
+      "source_status_counts": {
+        "traceable_excerpt_review_required": 3
+      },
+      "evidence_tasks": 25,
+      "generation_calls": 0,
+      "source_refresh_performed": false,
+      "publication_approved": false,
+      "facts_verified": false
+    },
+    {
+      "index": 3,
+      "characters": 6809,
+      "article_sha256": "4d93f176031e35ff3f361df6e0265bf48306d55f72d5e1c33c572ff85b172cb6",
+      "quality_codes": [
+        "source_context_review"
+      ],
+      "editorial_codes": [
+        "evidence_review"
+      ],
+      "derivative_issue_counts": {
+        "destination_setup_review": 3,
+        "derivative_claim_context_review": 34
+      },
+      "source_status_counts": {
+        "traceable_excerpt_review_required": 3
+      },
+      "evidence_tasks": 52,
+      "generation_calls": 0,
+      "source_refresh_performed": false,
+      "publication_approved": false,
+      "facts_verified": false
+    },
+    {
+      "index": 4,
+      "characters": 5491,
+      "article_sha256": "bb742d82f08fb9948503b4855145ec680f62428ba84bea87856c8516a63bac82",
+      "quality_codes": [
+        "commercial_terms_review",
+        "source_context_review"
+      ],
+      "editorial_codes": [
+        "evidence_review"
+      ],
+      "derivative_issue_counts": {
+        "destination_setup_review": 3
+      },
+      "source_status_counts": {
+        "traceable_excerpt_review_required": 3
+      },
+      "evidence_tasks": 17,
+      "generation_calls": 0,
+      "source_refresh_performed": false,
+      "publication_approved": false,
+      "facts_verified": false
+    },
+    {
+      "index": 5,
+      "characters": 5455,
+      "article_sha256": "4385af91302686f4238350d581daaeb35e5c321f4cb98cdce77bb1f7d8e9f1f8",
+      "quality_codes": [
+        "source_context_review"
+      ],
+      "editorial_codes": [
+        "evidence_review"
+      ],
+      "derivative_issue_counts": {
+        "destination_setup_review": 3
+      },
+      "source_status_counts": {
+        "traceable_excerpt_review_required": 3
+      },
+      "evidence_tasks": 25,
+      "generation_calls": 0,
+      "source_refresh_performed": false,
+      "publication_approved": false,
+      "facts_verified": false
+    }
+  ],
+  "source_pages_refetched": 0,
+  "generation_api_calls": 0,
+  "search_api_calls": 0,
+  "wordpress_requests": 0,
+  "actual_medical_product_generation_tested": false,
+  "publication_approved": false,
+  "scope": "Saved five articles for the same video dubbing service. Medical edge cases use authored fixtures, not live medical product outputs.",
+  "limitations": [
+    "Source terms, facts and testimonials remain unverified.",
+    "Language check targets Hangul in Japanese copy and is not general linguistic proofreading.",
+    "Normalization is a conservative text view, not a browser renderer or legal judgment.",
+    "Actual images/videos and destination setup still require review."
+  ],
+  "local_validation": {
+    "python": "3.12",
+    "passed": 1102,
+    "generation_api_calls": 0,
+    "wordpress_requests": 0
+  }
+}

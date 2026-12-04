@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "status": "one_search_passed",
+  "search_requests_attempted": 1,
+  "http_status": 200,
+  "results_available": true,
+  "generation_api_calls": 0,
+  "wordpress_requests": 0,
+  "billing_verified_automatically": false,
+  "publication_approved": false,
+  "findings": [],
+  "checked_date_jst": "2026-12-03",
+  "source_commit": "0655dc66c43932b031141efd9415db6e3e4f4057",
+  "run_id": 47075465157,
+  "job_id": 144145426315,
+  "offline_run_id": 47075464836,
+  "offline_jobs_passed": 5,
+  "python_tests_passed": 1161,
+  "free_only_spend_cap_observed": true,
+  "request_count_limit_observed": null,
+  "scope": "One fixed search only; not approval to start the batch, generate articles, publish, or verify billing or Gemini project binding."
+}

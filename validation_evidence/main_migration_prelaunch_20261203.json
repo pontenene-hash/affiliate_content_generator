@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "checked_at": "2026-12-03T07:49:53.215616+00:00",
+  "source_commit": "603c5281349fcbfb12474af6873cf6ad672c11b1",
+  "base_commit": "603c5281349fcbfb12474af6873cf6ad672c11b1",
+  "uncommitted_runtime_paths": [],
+  "uncommitted_input_paths": [],
+  "product_registry_sha256": "cf0706bedf0d02ee3f4402d430665af3eae5282a514ed78a19bcd227bf0df455",
+  "runtime_fingerprint": "2a5d54d0b1b3b6328bac0e98902673dfec5de84d37bd168d55dba0345469cc88",
+  "checks": [
+    {
+      "code": "schedule_requires_separate_activation",
+      "passed": true
+    },
+    {
+      "code": "extra_gemini_test_default_off",
+      "passed": true
+    },
+    {
+      "code": "preview_default_off",
+      "passed": true
+    },
+    {
+      "code": "offline_ci_covers_main_and_v2",
+      "passed": true
+    },
+    {
+      "code": "wordpress_plugin_executed_in_ci",
+      "passed": true
+    },
+    {
+      "code": "batch_free_declaration_before_connections",
+      "passed": true
+    },
+    {
+      "code": "preview_free_declaration_before_connections",
+      "passed": true
+    },
+    {
+      "code": "requested_eight_am_schedule_preserved",
+      "passed": true
+    },
+    {
+      "code": "completion_cooldown_and_generation_limits",
+      "passed": true
+    },
+    {
+      "code": "registry_has_unique_ids_and_boolean_states",
+      "passed": true
+    },
+    {
+      "code": "registry_branch_matches_active_workflow",
+      "passed": true
+    }
+  ],
+  "status": "offline_checks_passed_external_review_required",
+  "external_checks_not_performed": [
+    "provider_free_tier",
+    "wordpress_plugin_deployment",
+    "wordpress_draft_roundtrip",
+    "wordpress_final_content_reapproval",
+    "source_fact_and_medical_review",
+    "real_media_and_profile_destinations",
+    "journal_restore_between_runners",
+    "long_running_operation",
+    "analytics_connections",
+    "production_registry_branch"
+  ],
+  "network_calls": 0,
+  "production_deployment_approved": false,
+  "publication_approved": false,
+  "limitations": "Static workflow settings and source fingerprint only. Repository variables, billing, credentials, deployment, server behavior and content facts were not verified."
+}

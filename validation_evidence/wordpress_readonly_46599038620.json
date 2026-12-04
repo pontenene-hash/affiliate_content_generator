@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "run_id": 46599038620,
+  "runtime_source_commit": "bb364b189d40610add92f467c249ac59d6e107bd",
+  "reported_at": "2026-12-01",
+  "source": "GitHub Actions redacted diagnostic output",
+  "result": {
+    "schema": 1,
+    "status": "connection_review_required",
+    "findings": [
+      "writer_not_draft_only"
+    ],
+    "missing_settings": [],
+    "requests_attempted": 2,
+    "write_requests": 0,
+    "generation_api_calls": 0,
+    "search_api_calls": 0,
+    "plugin_version": "0.4.4",
+    "plugin_features": {
+      "active": true,
+      "idempotent_drafts": true,
+      "human_only_approval": true,
+      "content_bound_approval": true
+    },
+    "draft_writer_verified": false,
+    "gemini_key_configured": true,
+    "gemini_project_binding_verified": false,
+    "provider_billing_verified": false,
+    "draft_save_test_performed": false,
+    "publication_approved": false,
+    "gate_http_status": 200,
+    "writer_http_status": 200
+  },
+  "conclusion": "Gate and account endpoints responded; stop before any write until the configured writer satisfies draft-only requirements."
+}

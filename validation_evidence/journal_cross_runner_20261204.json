@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "checked_date_jst": "2026-12-04",
+  "source_commit": "af12d5e39d4ddcd6f059d2abe9c29200f8e3dd5a",
+  "workflow_run_id": 47238754398,
+  "workflow_conclusion": "success",
+  "workflow_url": "https://github.com/pontenene-hash/affiliate_content_generator/actions/runs/47238754398",
+  "data_branch": "validation/draft-journal-20261204",
+  "actual_github_transport": true,
+  "wordpress_transport": "in_memory_simulation",
+  "source_checkout_pinned_in_both_jobs": true,
+  "local_journals_transferred_between_jobs": false,
+  "worker_ids_distinct": true,
+  "jobs": [
+    {
+      "id": 144724522364,
+      "name": "write-records",
+      "conclusion": "success",
+      "report": {
+        "schema": 1,
+        "phase": "write",
+        "status": "cross_runner_phase_passed",
+        "checks": {
+          "started_without_local_journals": true,
+          "confirmed_record_persisted": true,
+          "uncertain_record_persisted": true
+        },
+        "github_get_requests": 4,
+        "github_put_requests": 5,
+        "github_conflict_responses": 0,
+        "simulated_wordpress_posts": 2,
+        "external_wordpress_requests": 0,
+        "generation_api_calls": 0,
+        "search_api_calls": 0,
+        "publication_approved": false,
+        "data_branch": "validation/draft-journal-20261204",
+        "source_commit": "af12d5e39d4ddcd6f059d2abe9c29200f8e3dd5a",
+        "findings": []
+      }
+    },
+    {
+      "id": 144725680742,
+      "name": "recover-records",
+      "conclusion": "success",
+      "report": {
+        "schema": 1,
+        "phase": "recover",
+        "status": "cross_runner_phase_passed",
+        "checks": {
+          "started_without_local_journals": true,
+          "confirmed_record_recovered_without_post": true,
+          "uncertain_record_stopped_without_post": true,
+          "human_edit_preserved_without_post": true,
+          "stale_update_rejected": true
+        },
+        "github_get_requests": 5,
+        "github_put_requests": 4,
+        "github_conflict_responses": 1,
+        "simulated_wordpress_posts": 0,
+        "external_wordpress_requests": 0,
+        "generation_api_calls": 0,
+        "search_api_calls": 0,
+        "publication_approved": false,
+        "data_branch": "validation/draft-journal-20261204",
+        "source_commit": "af12d5e39d4ddcd6f059d2abe9c29200f8e3dd5a",
+        "findings": []
+      }
+    }
+  ],
+  "totals": {
+    "github_get_requests": 9,
+    "github_put_attempts": 9,
+    "github_conflict_responses": 1,
+    "external_wordpress_requests": 0,
+    "generation_api_calls": 0,
+    "search_api_calls": 0
+  },
+  "local_pytest": {
+    "passed": 1198,
+    "warning_count": 1,
+    "warning": "Existing Anyio pytest CallSpec deprecation"
+  },
+  "public_claim_limit": "Isolated branch persistence and separate runner recovery only. No production WordPress transport, main branch protection, or production records tested.",
+  "main_merged": false,
+  "schedule_enabled": false
+}

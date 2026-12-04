@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "observed_on_jst": "2026-12-03",
+  "baseline_commit": "d5d130bce9166e0728e21495f05bac98df7d24a9",
+  "articles": [
+    {
+      "index": 1,
+      "characters": 6503,
+      "article_sha256": "6dc835c23a69200652b85ca2d92e9be2a528f8ab07a694d3e10e564678f9f01f",
+      "body_binding": "matches",
+      "quality_codes": [
+        "testimonial_verification_required",
+        "commercial_terms_review",
+        "source_context_review"
+      ],
+      "source_status_counts": {
+        "stale_or_future": 3
+      },
+      "source_refresh_performed": false,
+      "derivative_issue_counts": {
+        "destination_setup_review": 3,
+        "derivative_claim_context_review": 7
+      },
+      "publication_approved": false
+    },
+    {
+      "index": 2,
+      "characters": 6496,
+      "article_sha256": "7e0e75b1ca26159ec408239593ae35a93a79bbddb96820b3950e006cfcceec8d",
+      "body_binding": "matches",
+      "quality_codes": [
+        "source_context_review"
+      ],
+      "source_status_counts": {
+        "stale_or_future": 3
+      },
+      "source_refresh_performed": false,
+      "derivative_issue_counts": {
+        "destination_setup_review": 3
+      },
+      "publication_approved": false
+    },
+    {
+      "index": 3,
+      "characters": 6753,
+      "article_sha256": "8613194bb2657f297e2a2daec0ae2abe21686d8ae9da4f353ee38795a4b060f6",
+      "body_binding": "matches",
+      "quality_codes": [
+        "source_context_review"
+      ],
+      "source_status_counts": {
+        "stale_or_future": 3
+      },
+      "source_refresh_performed": false,
+      "derivative_issue_counts": {
+        "destination_setup_review": 3,
+        "derivative_claim_context_review": 34
+      },
+      "publication_approved": false
+    },
+    {
+      "index": 4,
+      "characters": 5576,
+      "article_sha256": "9b7fa5ef0cc70aab0b7267c5cda9bda6331a6c009661612de7f7d6a5f073be43",
+      "body_binding": "matches",
+      "quality_codes": [
+        "commercial_terms_review",
+        "source_context_review"
+      ],
+      "source_status_counts": {
+        "stale_or_future": 3
+      },
+      "source_refresh_performed": false,
+      "derivative_issue_counts": {
+        "destination_setup_review": 3
+      },
+      "publication_approved": false
+    },
+    {
+      "index": 5,
+      "characters": 5558,
+      "article_sha256": "7f3fb6cbda8a015bd7c96949a44f921b07ad1a4e5374c4a44691a5ef3c0e0a43",
+      "body_binding": "matches",
+      "quality_codes": [
+        "source_context_review"
+      ],
+      "source_status_counts": {
+        "stale_or_future": 3
+      },
+      "source_refresh_performed": false,
+      "derivative_issue_counts": {
+        "destination_setup_review": 3
+      },
+      "publication_approved": false
+    }
+  ],
+  "deadline_passages_revised": 12,
+  "fee_note_articles": 5,
+  "generation_api_calls": 0,
+  "search_api_calls": 0,
+  "wordpress_production_requests": 0,
+  "official_pages_viewed": [
+    "https://www.v-apex.com/",
+    "https://www.v-apex.com/system/",
+    "https://www.v-apex.com/info/"
+  ],
+  "manual_source_comparison": [
+    {
+      "topic": "代引手数料",
+      "guide_value_yen": 440,
+      "statutory_value_yen": 324,
+      "status": "scope_or_revision_unresolved"
+    },
+    {
+      "topic": "送料",
+      "guide_base_value_yen": 880,
+      "statutory_value_yen": 756,
+      "status": "region_parcel_and_revision_need_confirmation"
+    },
+    {
+      "topic": "納期",
+      "status": "pages_give_different_conditional_estimates_not_a_guaranteed_deadline"
+    }
+  ],
+  "retained_source_dates_preserved": true,
+  "official_browsing_did_not_refresh_saved_snapshots": true,
+  "human_review_required": true,
+  "publication_approved": false,
+  "limitations": [
+    "Web observations are not a price confirmation from the vendor.",
+    "Retained November sources are stale at this recheck and were not made fresh.",
+    "Customer review authenticity, certification scope, actual media and deployed approval UI still require confirmation."
+  ],
+  "local_python_tests_passed": 1122
+}

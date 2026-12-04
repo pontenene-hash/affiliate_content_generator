@@ -1,0 +1,64 @@
+{
+  "workflow_run_id": 46529940491,
+  "code_sha": "a2abf79fc9271a6d5dc64733749bc4dcf8b0eb6b",
+  "article_interval_mode": "start_to_start",
+  "article_interval_seconds": 300,
+  "generation_spacing_seconds": 8,
+  "processed": 5,
+  "unhandled_tasks": 0,
+  "stop_reason": null,
+  "measured_generation_attempts": 43,
+  "reported_tokens": 261053,
+  "unknown_usage_attempts": 0,
+  "actual_cost": null,
+  "artifact_complete": true,
+  "manifest_checksums_verified": true,
+  "publication_approved": false,
+  "articles": [
+    {
+      "index": 1,
+      "characters": 6437,
+      "creative": "saved",
+      "issue_codes": [
+        "testimonial_verification_required",
+        "commercial_terms_review",
+        "source_context_review"
+      ]
+    },
+    {
+      "index": 2,
+      "characters": 6464,
+      "creative": "saved",
+      "issue_codes": [
+        "source_context_review"
+      ]
+    },
+    {
+      "index": 3,
+      "characters": 6803,
+      "creative": "saved",
+      "issue_codes": [
+        "source_context_review"
+      ]
+    },
+    {
+      "index": 4,
+      "characters": 4593,
+      "creative": "saved",
+      "issue_codes": [
+        "commercial_terms_review",
+        "source_context_review",
+        "article_too_short"
+      ]
+    },
+    {
+      "index": 5,
+      "characters": 4504,
+      "creative": "saved",
+      "issue_codes": [
+        "source_context_review",
+        "article_too_short"
+      ]
+    }
+  ]
+}

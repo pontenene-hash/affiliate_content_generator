@@ -1,0 +1,74 @@
+name: Journal Across Two Fresh Runners
+
+on:
+  create:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ponte-journal-cross-runner-20261204
+  cancel-in-progress: false
+
+jobs:
+  write-records:
+    if: >-
+      github.event.ref_type == 'branch' &&
+      github.event.ref == 'validation/draft-journal-20261204' &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify offline code before scoped GitHub writes
+        run: |
+          python -m pip install -r requirements.txt pytest PyYAML
+          python -m pytest -q
+      - name: Write only synthetic confirmation records to the isolated branch
+        env:
+          GH_HISTORY_TOKEN: ${{ github.token }}
+          PONTE_JOURNAL_CHECK: PONTE_JOURNAL_CROSS_RUNNER_20261204
+        run: python journal_runner_check.py --phase write --work-dir "$RUNNER_TEMP/fresh-write" --output journal_write_report.json
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: journal-write-${{ github.run_id }}
+          path: journal_write_report.json
+          retention-days: 30
+          if-no-files-found: ignore
+
+  recover-records:
+    needs: write-records
+    if: >-
+      github.event.ref_type == 'branch' &&
+      github.event.ref == 'validation/draft-journal-20261204' &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install requests
+      - name: Read remote records on a separate runner without local recovery files
+        env:
+          GH_HISTORY_TOKEN: ${{ github.token }}
+          PONTE_JOURNAL_CHECK: PONTE_JOURNAL_CROSS_RUNNER_20261204
+        run: python journal_runner_check.py --phase recover --work-dir "$RUNNER_TEMP/fresh-recover" --output journal_recover_report.json
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: journal-recover-${{ github.run_id }}
+          path: journal_recover_report.json
+          retention-days: 30
+          if-no-files-found: ignore

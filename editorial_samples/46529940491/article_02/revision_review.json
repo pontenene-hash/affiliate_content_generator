@@ -1,0 +1,25 @@
+{
+  "original_article_sha256": "029d89f4a8b55a7481676d53c2ea9e2e6eb3e56c502ece00394f791b341ab13f",
+  "article_sha256": "7e0e75b1ca26159ec408239593ae35a93a79bbddb96820b3950e006cfcceec8d",
+  "source_snapshot_sha256": "8591fa43ea77d3d3310ee1eaae41f7f37e0f90abf0498fcabafa5cfa5d499a06",
+  "checked_at": "2026-12-03T01:38:54.160617+00:00",
+  "original_characters": 6464,
+  "characters": 6496,
+  "derivative_status": "rechecked_human_review_required",
+  "generation_calls": 0,
+  "source_refresh_performed": false,
+  "publication_approved": false,
+  "issue_codes": [
+    "source_context_review"
+  ],
+  "source_status_counts": {
+    "stale_or_future": 3
+  },
+  "original_export_run_id": 46529940491,
+  "revision_history_verified": true,
+  "conditions_previous_article_sha256": "895743f6bb9babb5f6502b33d87d7c1e6fdfccef4a9ca5e563e09ed9ba87eaf8",
+  "conditions_checked_at": "2026-12-03T01:38:54.160617+00:00",
+  "repair_notes": [
+    "納期の固定的な数値を見直し、公式資料間の送料・手数料の違いを確認する説明を追加。"
+  ]
+}
