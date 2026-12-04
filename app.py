@@ -782,7 +782,10 @@ def render_downloads(result: dict, plan: dict, assets: dict) -> None:
             st.warning(finding["action"])
             st.write(finding["detail"])
         st.caption(review["editorial"]["limitations"])
-    st.info("ダウンロードファイルは新しいタブで開きます。元のアプリ画面はそのまま残るため、ブラウザの元のタブを選ぶと戻れます。ファイル名には生成日時が付きます。")
+    st.info("編集後は「編集内容を反映してファイルを準備」を押してください。準備したファイルは新しいタブで開き、元のアプリ画面に戻れます。ファイル名には生成日時が付きます。")
+    if not st.button("編集内容を反映してファイルを準備", key=f"prepare_downloads_{stamp}", type="primary"):
+        return
+    st.success("編集内容を反映しました。下のリンクからファイルを保存できます。再編集した場合は、もう一度準備してください。")
     new_tab_download_button(
         "📦 すべてのファイルを一括ダウンロード",
         all_files_zip(files),
