@@ -29,7 +29,29 @@ HTTP宛先は2件の既知の確認記録パスだけ、読み書き先は専用
 
 追加17件を含むローカル1,198件合格。模擬HTTPで二つの空ディレクトリを用い、
 起動条件の誤り、main/V2への誤送信、保存・読取りの失敗、既存ローカル記録の混入を検査した。
-実際の2ジョブによる結果は、Journal Across Two Fresh Runnersの実行レポートで確認する。
+実際の2ジョブによる結果は、以下の実行レポートと保存済み証拠で確認できる。
+
+## 実GitHub・別runnerでの結果
+
+ソース `af12d5e39d4ddcd6f059d2abe9c29200f8e3dd5a`、
+実行 https://github.com/pontenene-hash/affiliate_content_generator/actions/runs/47238754398 。
+`write-records`（144724522364）と `recover-records`（144725680742）の両レポートが
+`cross_runner_phase_passed`。ログのWorker IDも別であり、同じローカル環境の再利用ではない。
+
+| 検証 | 実際の結果 |
+| --- | --- |
+| 空の環境からconfirmed/uncertainをGitHubに保存 | 成功。GET4回、PUT5回 |
+| 別の空の環境でconfirmedを復元 | 模擬POST0回で既存IDを確認 |
+| 応答不明のuncertainの復元 | 再送せず停止 |
+| 人が本文を編集した場合 | 模擬POST0回で上書きせず停止 |
+| 同じ古いSHAによる同時更新 | 実GitHubの競合応答1回を確認して拒否 |
+| 復元側のGitHub通信 | GET5回、PUT4回（競合で拒否された1回を含む） |
+| Gemini・Brave・本番WordPress通信 | すべて0回 |
+
+検証用の確認記録2件だけを専用ブランチに保存。main/V2の案件台帳・履歴・本番確認記録は変更しない。
+最終ローカル再検査も1,198件合格（既存のAnyio/pytest非推奨警告1件）。
+詳細は `validation_evidence/journal_cross_runner_20261204.json`。
+この結果だけでmainの書込み権限や本番WordPressの状態まで検証済みとはしない。
 
 ## 限界
 
